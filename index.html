@@ -171,8 +171,35 @@
     .badge.yellow { background: #78350f; color: #fde68a; }
     .badge.red { background: #7f1d1d; color: #fca5a5; }
   </style>
+  <script>
+    window.onerror = function (msg, url, line) {
+      var box = document.getElementById("globalErrBox");
+      if (box) {
+        box.style.display = "block";
+        box.textContent = "Script error on line " + line + ": " + msg;
+      }
+    };
+    window.showTab = function (name) {
+      var map = { pre: "viewPre", video: "viewVideo", review: "viewReview", assess: "viewAssess", log: "viewLog", playbook: "viewPlaybook" };
+      var tabs = { pre: "tabPre", video: "tabVideo", review: "tabReview", assess: "tabAssess", log: "tabLog", playbook: "tabPlaybook" };
+      Object.keys(map).forEach(function (k) {
+        var view = document.getElementById(map[k]);
+        var btn = document.getElementById(tabs[k]);
+        if (view) view.classList.toggle("hidden", k !== name);
+        if (btn) btn.classList.toggle("active", k === name);
+      });
+      if (name === "video" && typeof window.syncOverlayCanvasSize === "function") {
+        setTimeout(function () {
+          window.syncOverlayCanvasSize();
+          window.drawOverlayLayer();
+        }, 50);
+      }
+    };
+  </script>
 </head>
 <body>
+  <div id="globalErrBox" style="display:none; background:#7f1d1d; color:#fecaca; padding:8px 12px; border-radius:8px; margin-bottom:10px; font-size:0.84rem;"></div>
+
   <header>
     <div>
       <h1>Sport Climb Coach &amp; Log</h1>
@@ -471,304 +498,15 @@
   <canvas id="captureCanvas" class="hidden"></canvas>
 
   <script>
-    const SESSION_TYPES = ["Board", "Power", "Endurance", "Skill focus", "Projecting", "Open Session", "Outdoor"];
-    const SKILL_FOCUSES = ["Footwork", "Perfect Clips", "Breathing & Equilibrium", "Route Reading", "Tension", "Soft grip"];
-    const TRAINING_ACTS = ["Hangboard (Tindeq)", "Pinch Block", "Session Board", "Pulling", "Pressing", "Shoulder Rehab (I/Y/T/Bands)", "Hinge", "Squat", "Core", "Cardio", "Sailing"];
-    const PERF_FACTORS = ["Recovery", "Nutrition", "Route Reading", "Power Moves", "Endurance", "Tactics (rest, timing, pace)", "Mindset"];
-    const RATING_KEYS = ["Overhang", "Vertical", "Finger Strength", "Endurance", "Lead Confidence", "Footwork", "Power Moves"];
+    var SESSION_TYPES = ["Board", "Power", "Endurance", "Skill focus", "Projecting", "Open Session", "Outdoor"];
+    var SKILL_FOCUSES = ["Footwork", "Perfect Clips", "Breathing & Equilibrium", "Route Reading", "Tension", "Soft grip"];
+    var TRAINING_ACTS = ["Hangboard (Tindeq)", "Pinch Block", "Session Board", "Pulling", "Pressing", "Shoulder Rehab (I/Y/T/Bands)", "Hinge", "Squat", "Core", "Cardio", "Sailing"];
+    var PERF_FACTORS = ["Recovery", "Nutrition", "Route Reading", "Power Moves", "Endurance", "Tactics (rest, timing, pace)", "Mindset"];
+    var RATING_KEYS = ["Overhang", "Vertical", "Finger Strength", "Endurance", "Lead Confidence", "Footwork", "Power Moves"];
 
-    const DEFAULT_CAUTIONS = "CAUTION: Manage toe pain actively (taping, shoe choice) - Wrist load reduction when irritated - Respect Green/Yellow/Red readiness. CURRENT FOCUS: Body tension (Pull the wall to your hips) & precise, quiet footwork (Look it on, place it once) - Route reading & clean clipping stances.";
+    var DEFAULT_CAUTIONS = "CAUTION: Manage toe pain actively (taping, shoe choice) - Wrist load reduction when irritated - Respect Green/Yellow/Red readiness. CURRENT FOCUS: Body tension (Pull the wall to your hips) & precise, quiet footwork (Look it on, place it once) - Route reading & clean clipping stances.";
 
-    const DEFAULT_PLAYBOOK = [
+    var DEFAULT_PLAYBOOK = [
       "You are an elite sport climbing movement analyst, tactical coach, and strength/conditioning programmer modeled on Dan Beall, Charlie Schreiber, and Steve Bechtel.",
       "1. Start with a concise EXECUTIVE SUMMARY of the whole climb (strengths + recurring mechanical/energy patterns), then present SCENES strictly in CHRONOLOGICAL ORDER along the timeline.",
-      "2. Each scene covers a focused window (default ~10s, e.g., 10.0s to 20.0s) with ONLY that scene's isolated feedback - never skip around or mix other timestamps into a scene's note.",
-      "3. Trace cause and effect (what happened 0.5-1.0s before a slip, stall, regrip, or awkward clip) and explicitly note camera-angle limits.",
-      "4. Provide automatic telestrator overlay coordinates (normalized 0.0 to 1.0 of frame width/height) so the app can draw arrows, rings, and alignment lines on the video."
-    ].join("\n");
-
-    let capturedFrames = [];
-    let scenesData = [];
-    let autoOverlays = [];
-    let manualOverlays = [];
-    let showAutoOverlays = true;
-    let drawMode = false;
-    let activeDrawStart = null;
-    let activeLoopWindow = null;
-    let activeSceneIndex = -1;
-    let latestVideoReport = "";
-    let latestPreBrief = "";
-    let climbLogs = [];
-    let benchmarks = {
-      maxL: 93.6, maxR: 86.5, cfL: 57.9, cfR: 53.0, hangB: "", pull1RM: 63, pinch: "", scf: "33 / 30",
-      ratings: { Overhang: 6, Vertical: 7, "Finger Strength": 6, Endurance: 8, "Lead Confidence": 7, Footwork: 6, "Power Moves": 6 },
-      notes: "145 lb BW reference."
-    };
-
-    try {
-      climbLogs = JSON.parse(localStorage.getItem("climb_coach_logs_v2") || "[]");
-      const savedBm = JSON.parse(localStorage.getItem("climb_benchmarks_v2") || "null");
-      if (savedBm) benchmarks = Object.assign({}, benchmarks, savedBm);
-    } catch (e) {
-      console.error("Storage load warning:", e);
-    }
-
-    const videoEl = document.getElementById("videoEl");
-    const canvas = document.getElementById("captureCanvas");
-    const overlayCanvas = document.getElementById("overlayCanvas");
-    const oCtx = overlayCanvas.getContext("2d");
-
-    function showTab(name) {
-      const map = { pre: "viewPre", video: "viewVideo", review: "viewReview", assess: "viewAssess", log: "viewLog", playbook: "viewPlaybook" };
-      const tabs = { pre: "tabPre", video: "tabVideo", review: "tabReview", assess: "tabAssess", log: "tabLog", playbook: "tabPlaybook" };
-      Object.keys(map).forEach(function (k) {
-        const view = document.getElementById(map[k]);
-        const btn = document.getElementById(tabs[k]);
-        if (view) view.classList.toggle("hidden", k !== name);
-        if (btn) btn.classList.toggle("active", k === name);
-      });
-      if (name === "video") {
-        setTimeout(function () { syncOverlayCanvasSize(); drawOverlayLayer(); }, 50);
-      }
-    }
-
-    function buildChips(containerId, items) {
-      const el = document.getElementById(containerId);
-      el.innerHTML = items.map(function (item) {
-        return '<div class="chip" onclick="this.classList.toggle(\'selected\')">' + item + "</div>";
-      }).join("");
-    }
-
-    function getSelectedChips(containerId) {
-      return Array.from(document.querySelectorAll("#" + containerId + " .chip.selected")).map(function (el) {
-        return el.textContent;
-      });
-    }
-
-    function buildMatrix() {
-      const body = document.getElementById("factorMatrixBody");
-      body.innerHTML = PERF_FACTORS.map(function (f, i) {
-        return '<tr><td>' + f + '</td>' +
-          '<td><input type="radio" name="fac_' + i + '" value="Not a factor" checked /></td>' +
-          '<td><input type="radio" name="fac_' + i + '" value="Maybe a factor" /></td>' +
-          '<td><input type="radio" name="fac_' + i + '" value="Likely a factor" /></td></tr>';
-      }).join("");
-    }
-
-    function buildRatings() {
-      const grid = document.getElementById("ratingsGrid");
-      const rMap = benchmarks.ratings || {};
-      grid.innerHTML = RATING_KEYS.map(function (k) {
-        const id = "rate_" + k.replace(/\s+/g, "_");
-        const val = rMap[k] || 6;
-        return '<div class="field" style="min-width:115px;"><label>' + k + ' (1-10)</label><input type="number" min="1" max="10" id="' + id + '" value="' + val + '" /></div>';
-      }).join("");
-    }
-
-    function saveSettings() {
-      localStorage.setItem("gemini_api_key_v1", document.getElementById("apiKeyInput").value.trim());
-      localStorage.setItem("gemini_model_v1", document.getElementById("modelSelect").value);
-      localStorage.setItem("climb_cautions_v2", document.getElementById("cautionsInput").value);
-      localStorage.setItem("climb_playbook_v2", document.getElementById("playbookInput").value);
-      document.getElementById("bannerText").textContent = document.getElementById("cautionsInput").value;
-      const n = document.getElementById("savedNotice");
-      n.textContent = "Saved.";
-      setTimeout(function () { n.textContent = ""; }, 2500);
-    }
-
-    function saveBenchmarks() {
-      const ratings = {};
-      RATING_KEYS.forEach(function (k) {
-        ratings[k] = Number(document.getElementById("rate_" + k.replace(/\s+/g, "_")).value) || 5;
-      });
-      benchmarks = {
-        maxL: document.getElementById("bmMaxL").value,
-        maxR: document.getElementById("bmMaxR").value,
-        cfL: document.getElementById("bmCfL").value,
-        cfR: document.getElementById("bmCfR").value,
-        hangB: document.getElementById("bmHangB").value,
-        pull1RM: document.getElementById("bmPull1RM").value,
-        pinch: document.getElementById("bmPinch").value,
-        scf: document.getElementById("bmScf").value,
-        ratings: ratings,
-        notes: document.getElementById("bmNotes").value
-      };
-      localStorage.setItem("climb_benchmarks_v2", JSON.stringify(benchmarks));
-      const n = document.getElementById("bmNotice");
-      n.textContent = "Benchmarks saved.";
-      setTimeout(function () { n.textContent = ""; }, 2500);
-    }
-
-    function buildContextSummary() {
-      const sTypes = getSelectedChips("sessionTypeChips").join(", ") || "None selected";
-      const sSkills = getSelectedChips("skillFocusChips").join(", ") || "None selected";
-      const sTrain = getSelectedChips("trainingChips").join(", ") || "None selected";
-      const recent = climbLogs.slice(0, 3).map(function (l) {
-        return "- " + l.date + " [" + l.readiness + "] " + l.mode + " (Quality " + l.quality + "/5): " + l.successNotes;
-      }).join("\n") || "No prior sessions logged.";
-
-      return "ACTIVE CAUTIONS & FOCUS:\n" + document.getElementById("cautionsInput").value +
-        "\n\nBENCHMARKS: Max Pull L/R: " + benchmarks.maxL + "/" + benchmarks.maxR + " lb | CF L/R: " + benchmarks.cfL + "/" + benchmarks.cfR + " lb | Pull-Up 1RM: +" + benchmarks.pull1RM + " lb | SCF: " + benchmarks.scf +
-        "\n\nTODAY'S PRE-SESSION CHECK-IN:\n- Mode: " + document.getElementById("sessionMode").value + " | Readiness: " + document.getElementById("readinessColor").value +
-        "\n- Recovery Days Prior: " + document.getElementById("recDays").value + "/5 | Feeling Today: " + document.getElementById("recToday").value + "/5 | Finger Test: " + (document.getElementById("fingerPct").value || "N/A") + "% | 5-Pull-Up Test: " + document.getElementById("pullTest").value + "/5" +
-        "\n- Session Types: " + sTypes + "\n- Skill Focuses: " + sSkills + "\n- Off-Wall Activities: " + sTrain +
-        "\n- Pre-Climb Notes: " + (document.getElementById("prePlanNotes").value || "None") +
-        "\n\nRECENT SESSIONS:\n" + recent;
-    }
-
-    async function callGemini(parts, statusId, outputId, btnId) {
-      const apiKey = (document.getElementById("apiKeyInput").value || localStorage.getItem("gemini_api_key_v1") || "").trim();
-      if (!apiKey) {
-        document.getElementById(statusId).textContent = "Add your Gemini API key in 'Playbook & API' first.";
-        return null;
-      }
-      const model = document.getElementById("modelSelect").value || "gemini-3.8-flash";
-      const playbook = document.getElementById("playbookInput").value || DEFAULT_PLAYBOOK;
-      const btn = document.getElementById(btnId);
-      const statusEl = document.getElementById(statusId);
-      const outEl = document.getElementById(outputId);
-
-      btn.disabled = true;
-      statusEl.textContent = "Running " + model + "...";
-      try {
-        const res = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey),
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              system_instruction: { parts: [{ text: playbook }] },
-              contents: [{ role: "user", parts: parts }]
-            })
-          }
-        );
-        const data = await res.json();
-        if (!res.ok) throw new Error((data.error && data.error.message) || ("HTTP " + res.status));
-        const text = (((data.candidates || [])[0] || {}).content || {}).parts
-          ? data.candidates[0].content.parts.map(function (p) { return p.text || ""; }).join("\n").trim()
-          : "No response.";
-        if (outEl) outEl.textContent = text;
-        statusEl.textContent = "Done.";
-        return text;
-      } catch (err) {
-        statusEl.textContent = "Error: " + err.message;
-        return null;
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    async function generatePreBrief() {
-      const prompt = buildContextSummary() + "\n\nTASK: Give a concise, actionable Pre-Session Coach Plan for today:\n1. READINESS VERDICT\n2. SESSION STRUCTURE & LOADS/DRILLS\n3. ONE PRIMARY SKILL CUE";
-      const res = await callGemini([{ text: prompt }], "briefStatus", "briefBox", "briefBtn");
-      if (res) latestPreBrief = res;
-    }
-
-    function syncOverlayCanvasSize() {
-      const rect = videoEl.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      overlayCanvas.width = Math.round(rect.width);
-      overlayCanvas.height = Math.round(rect.height);
-    }
-
-    videoEl.addEventListener("loadedmetadata", function () { syncOverlayCanvasSize(); drawOverlayLayer(); });
-    window.addEventListener("resize", function () { syncOverlayCanvasSize(); drawOverlayLayer(); });
-
-    document.getElementById("videoInput").addEventListener("change", function (e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      videoEl.src = URL.createObjectURL(file);
-      capturedFrames = [];
-      scenesData = [];
-      autoOverlays = [];
-      activeLoopWindow = null;
-      activeSceneIndex = -1;
-      renderFrames();
-      renderScenes();
-      drawOverlayLayer();
-    });
-
-    videoEl.addEventListener("timeupdate", function () {
-      const t = videoEl.currentTime || 0;
-      document.getElementById("timeReadout").textContent = t.toFixed(1) + "s";
-      if (activeLoopWindow && t >= activeLoopWindow.endSec) {
-        videoEl.currentTime = activeLoopWindow.startSec;
-        videoEl.play().catch(function () {});
-      }
-      drawOverlayLayer();
-    });
-
-    function stepTime(delta) {
-      if (!videoEl.duration) return;
-      activeLoopWindow = null;
-      videoEl.currentTime = Math.max(0, Math.min(videoEl.duration, videoEl.currentTime + delta));
-      drawOverlayLayer();
-    }
-
-    function toggleOverlays() {
-      showAutoOverlays = !showAutoOverlays;
-      const btn = document.getElementById("toggleOverlayBtn");
-      btn.textContent = "Auto Overlays: " + (showAutoOverlays ? "ON" : "OFF");
-      btn.classList.toggle("active", showAutoOverlays);
-      drawOverlayLayer();
-    }
-
-    function toggleDrawMode() {
-      drawMode = !drawMode;
-      const btn = document.getElementById("drawModeBtn");
-      btn.classList.toggle("active", drawMode);
-      overlayCanvas.classList.toggle("drawing", drawMode);
-    }
-
-    function clearManualOverlays() {
-      const t = videoEl.currentTime || 0;
-      manualOverlays = manualOverlays.filter(function (o) { return Math.abs(o.t - t) > 2.0; });
-      drawOverlayLayer();
-    }
-
-    overlayCanvas.addEventListener("pointerdown", function (e) {
-      if (!drawMode) return;
-      const r = overlayCanvas.getBoundingClientRect();
-      activeDrawStart = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
-    });
-
-    overlayCanvas.addEventListener("pointerup", function (e) {
-      if (!drawMode || !activeDrawStart) return;
-      const r = overlayCanvas.getBoundingClientRect();
-      const endX = (e.clientX - r.left) / r.width;
-      const endY = (e.clientY - r.top) / r.height;
-      const t = Number((videoEl.currentTime || 0).toFixed(1));
-      manualOverlays.push({
-        type: "arrow",
-        startSec: Math.max(0, t - 2),
-        endSec: t + 3,
-        t: t,
-        x1: activeDrawStart.x,
-        y1: activeDrawStart.y,
-        x2: endX,
-        y2: endY,
-        color: "#38bdf8",
-        label: ""
-      });
-      activeDrawStart = null;
-      drawMode = false;
-      document.getElementById("drawModeBtn").classList.remove("active");
-      overlayCanvas.classList.remove("drawing");
-      drawOverlayLayer();
-    });
-
-    function drawArrow(ctx, x1, y1, x2, y2, color, label) {
-      const headLen = 11;
-      const angle = Math.atan2(y2 - y1, x2 - x1);
-      ctx.save();
-      ctx.strokeStyle = color;
-      ctx.fillStyle = color;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(x2, y2);
-      ctx.lineTo(x2 - headLen * Math.cos(angle -
+      "2. Each scene covers a focused window (default ~10s, e.g., 10.0s to 20.0s) with ONLY that scene's isolated feedback - never skip around or mix other timestamps into a scene's note
