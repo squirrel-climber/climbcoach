@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sport Climb Video Coach</title>
+  <title>Sport Climb Coach & Log</title>
   <style>
     :root {
       --bg: #0f1318;
@@ -14,6 +14,7 @@
       --accent: #38bdf8;
       --accent-2: #22c55e;
       --warn: #f59e0b;
+      --danger: #ef4444;
       --border: #2b3646;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
@@ -21,8 +22,8 @@
       margin: 0;
       background: var(--bg);
       color: var(--text);
-      padding: 14px;
-      max-width: 960px;
+      padding: 12px;
+      max-width: 980px;
       margin-inline: auto;
     }
     header {
@@ -31,93 +32,196 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       padding-bottom: 10px;
       border-bottom: 1px solid var(--border);
     }
-    h1 { font-size: 1.2rem; margin: 0; }
-    .sub { color: var(--muted); font-size: 0.85rem; }
-    .tabs { display: flex; gap: 8px; }
+    h1 { font-size: 1.15rem; margin: 0; }
+    .sub { color: var(--muted); font-size: 0.82rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
     button, select, input, textarea {
       background: var(--panel-2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.9rem;
+      padding: 8px 11px;
+      font-size: 0.88rem;
     }
     button { cursor: pointer; font-weight: 600; }
     button:hover { border-color: var(--accent); }
     button.primary { background: var(--accent); color: #06121c; border: none; }
     button.success { background: var(--accent-2); color: #06180d; border: none; }
+    button.warn { background: var(--warn); color: #1a1002; border: none; }
     button.active { outline: 2px solid var(--accent); }
-    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .banner {
+      background: #1b222d;
+      border-left: 4px solid var(--warn);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
     @media (min-width: 820px) {
-      .grid.two-col { grid-template-columns: 1.15fr 0.85fr; }
+      .grid.two-col { grid-template-columns: 1.1fr 0.9fr; }
     }
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px;
+      padding: 13px;
     }
-    .card h2 { font-size: 1rem; margin: 0 0 10px; }
-    video {
-      width: 100%;
-      max-height: 360px;
-      background: #000;
-      border-radius: 8px;
-      display: block;
-    }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
-    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
-    label { font-size: 0.8rem; color: var(--muted); }
-    textarea { width: 100%; min-height: 90px; resize: vertical; }
-    .tags { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; max-height: 220px; overflow-y: auto; }
-    .tag-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .card h2 { font-size: 0.98rem; margin: 0 0 10px; color: var(--accent); }
+    .card h3 { font-size: 0.9rem; margin: 12px 0 6px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 9px; flex: 1; min-width: 130px; }
+    label { font-size: 0.78rem; color: var(--muted); }
+    textarea { width: 100%; min-height: 76px; resize: vertical; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
       background: var(--panel-2);
-      padding: 7px 10px;
-      border-radius: 8px;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      user-select: none;
     }
-    .frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin-top: 10px; }
-    .frame-box {
-      background: var(--panel-2);
-      border-radius: 8px;
-      padding: 5px;
+    .chip.selected { background: var(--accent); color: #06121c; border-color: var(--accent); font-weight: 600; }
+    .matrix-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; margin-top: 6px; }
+    .matrix-table th, .matrix-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--border);
       text-align: center;
-      font-size: 0.75rem;
     }
-    .frame-box img { width: 100%; height: 72px; object-fit: cover; border-radius: 5px; }
+    .matrix-table td:first-child, .matrix-table th:first-child { text-align: left; }
+    video { width: 100%; max-height: 340px; background: #000; border-radius: 8px; display: block; }
+    .tags { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-height: 200px; overflow-y: auto; }
+    .tag-item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--panel-2); padding: 6px 10px; border-radius: 8px; font-size: 0.83rem;
+    }
+    .frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 8px; margin-top: 8px; }
+    .frame-box { background: var(--panel-2); border-radius: 8px; padding: 5px; text-align: center; font-size: 0.74rem; }
+    .frame-box img { width: 100%; height: 68px; object-fit: cover; border-radius: 5px; }
     .hidden { display: none; }
-    .status { font-size: 0.85rem; color: var(--warn); margin-top: 8px; white-space: pre-wrap; }
-    .report { line-height: 1.5; font-size: 0.92rem; white-space: pre-wrap; }
-    .log-entry {
-      border-top: 1px solid var(--border);
-      padding-top: 10px;
-      margin-top: 10px;
-      font-size: 0.86rem;
-    }
+    .status { font-size: 0.83rem; color: var(--warn); margin-top: 8px; white-space: pre-wrap; }
+    .report { line-height: 1.5; font-size: 0.9rem; white-space: pre-wrap; }
+    .log-entry { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; font-size: 0.85rem; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .badge.green { background: #14532d; color: #86efac; }
+    .badge.yellow { background: #78350f; color: #fde68a; }
+    .badge.red { background: #7f1d1d; color: #fca5a5; }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>Sport Climb Video Coach</h1>
-      <div class="sub">Direct Gemini API • Shoulder-to-Wall, Clipping, Tempo &amp; Tactics</div>
+      <h1>Sport Climb Coach &amp; Log</h1>
+      <div class="sub">Pre-Session Readiness • Video Forensics • Post-Session Review</div>
     </div>
     <div class="tabs">
-      <button id="tabCoach" class="active" onclick="showTab('coach')">Coach Lab</button>
+      <button id="tabPre" class="active" onclick="showTab('pre')">1. Check-In &amp; Plan</button>
+      <button id="tabVideo" onclick="showTab('video')">2. Video Lab</button>
+      <button id="tabReview" onclick="showTab('review')">3. Session Review</button>
+      <button id="tabAssess" onclick="showTab('assess')">Benchmarks</button>
+      <button id="tabLog" onclick="showTab('log')">Log (<span id="logCount">0</span>)</button>
       <button id="tabPlaybook" onclick="showTab('playbook')">Playbook &amp; API</button>
-      <button id="tabLog" onclick="showTab('log')">Climb Log (<span id="logCount">0</span>)</button>
     </div>
   </header>
 
-  <!-- TAB 1: COACH LAB -->
-  <section id="viewCoach" class="grid two-col">
+  <!-- PINNED CAUTIONS & ACTIVE FOCUS BANNER -->
+  <div class="banner">
+    <div>
+      <strong>Active Cautions &amp; Current Block Focus:</strong>
+      <div id="bannerText" style="margin-top:3px; color:#e2e8f0;"></div>
+    </div>
+    <button onclick="showTab('playbook')" style="padding:5px 9px; font-size:0.78rem;">Edit</button>
+  </div>
+
+  <!-- TAB 1: PRE-SESSION CHECK-IN & COACH PLAN -->
+  <section id="viewPre" class="grid two-col">
+    <div class="card">
+      <h2>Pre-Session Diagnostics</h2>
+      <div class="row" style="margin-top:0;">
+        <div class="field">
+          <label>Mode</label>
+          <select id="sessionMode">
+            <option value="Climbing">Climbing</option>
+            <option value="Training">Training (Off-Wall / Board)</option>
+            <option value="Climbing + Training">Climbing + Training</option>
+            <option value="Assessment">Benchmark Assessment</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Readiness Status</label>
+          <select id="readinessColor">
+            <option value="Green">Green (97%+ finger, good recovery)</option>
+            <option value="Yellow">Yellow (95-96% or low sleep/sore)</option>
+            <option value="Red">Red (&lt;95%, sick, or joint pain)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>Recovery: Days Prior (1-5)</label>
+          <select id="recDays"><option>5</option><option>4</option><option selected>3</option><option>2</option><option>1</option></select>
+        </div>
+        <div class="field">
+          <label>Feeling Today (1-5)</label>
+          <select id="recToday"><option>5</option><option>4</option><option selected>3</option><option>2</option><option>1</option></select>
+        </div>
+        <div class="field">
+          <label>Finger Test % of Max</label>
+          <input type="number" id="fingerPct" placeholder="e.g. 98" />
+        </div>
+        <div class="field">
+          <label>5 Pull-Up Test (1-5)</label>
+          <select id="pullTest"><option>5</option><option>4</option><option selected>3</option><option>2</option><option>1</option></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Session Type (Tap to select)</label>
+        <div class="chips" id="sessionTypeChips"></div>
+      </div>
+
+      <div class="field">
+        <label>Skill Focus (Tap to select)</label>
+        <div class="chips" id="skillFocusChips"></div>
+      </div>
+
+      <div class="field">
+        <label>Off-the-Wall / Training Activities Planned or Completed</label>
+        <div class="chips" id="trainingChips"></div>
+      </div>
+
+      <div class="field">
+        <label>Today's Plan, Joint Check &amp; Pre-Climb Notes</label>
+        <textarea id="prePlanNotes" placeholder="Project chapters, target loads, any wrist/toe/elbow notes..."></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>AI Coach Pre-Session Brief &amp; Goals</h2>
+      <p class="sub" style="margin-top:0;">Generates today's tailored session plan, load adjustments, and skill cue based on your readiness, cautions, and recent log history.</p>
+      <div class="row">
+        <button class="primary" id="briefBtn" onclick="generatePreBrief()">Generate Today's Coach Plan</button>
+      </div>
+      <div id="briefStatus" class="status"></div>
+      <div id="briefBox" class="report card" style="background:var(--panel-2); min-height:220px; margin-top:10px;">
+Fill in your readiness check on the left and tap "Generate Today's Coach Plan" to get your session goals and off-the-wall prescription.
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: VIDEO COACH LAB -->
+  <section id="viewVideo" class="grid two-col hidden">
     <div class="card">
       <h2>1. Video &amp; Key Moments</h2>
       <input type="file" id="videoInput" accept="video/*" />
@@ -126,20 +230,21 @@
         <button onclick="stepTime(0.2)">+0.2s</button>
         <span id="timeReadout" class="sub">0.0s</span>
       </div>
-      <div class="row" style="margin-top: 10px;">
+      <div class="row" style="margin-top:8px;">
         <video id="videoEl" controls playsinline></video>
       </div>
 
       <div class="row">
         <select id="momentType">
           <option value="Shoulder-to-Wall / Hip Angle">Shoulder-to-Wall / Hip Angle</option>
+          <option value="Off-Foot & Axis of Rotation">Off-Foot &amp; Axis of Rotation</option>
           <option value="Clipping Setup & Stance">Clipping Setup &amp; Stance</option>
           <option value="Clip Pull / Draw / Rope">Clip Pull / Draw / Rope</option>
-          <option value="Crux Tempo & Speed">Crux Tempo &amp; Speed</option>
+          <option value="Crux Tempo & Straight-Arm Runway">Crux Tempo &amp; Straight-Arm Runway</option>
           <option value="Rest / Shakeout Tactics">Rest / Shakeout Tactics</option>
         </select>
-        <input type="text" id="momentNote" placeholder="Optional note (e.g. high clip, barn-door)" style="flex:1; min-width:140px;" />
-        <button onclick="addTagAndFrame()">Tag + Grab Frame</button>
+        <input type="text" id="momentNote" placeholder="Note (e.g. high clip, foot cut)" style="flex:1; min-width:130px;" />
+        <button onclick="addTagAndFrame()">Tag + Frame</button>
       </div>
 
       <div id="tagsList" class="tags"></div>
@@ -147,13 +252,13 @@
     </div>
 
     <div class="card">
-      <h2>2. Route Context &amp; Analysis</h2>
+      <h2>2. Route Context &amp; Video Critique</h2>
       <div class="row" style="margin-top:0;">
-        <div class="field" style="flex:1;">
+        <div class="field">
           <label>Route / Grade</label>
-          <input type="text" id="routeName" placeholder="e.g. 5.11a overhanging bolt line" />
+          <input type="text" id="routeName" placeholder="e.g. Steep 5.11d project ch. 2" />
         </div>
-        <div class="field" style="flex:1;">
+        <div class="field">
           <label>Camera Angle</label>
           <select id="camAngle">
             <option value="Three-quarter view to wall">Three-quarter view to wall</option>
@@ -169,29 +274,121 @@
       </div>
 
       <div class="row">
-        <button class="primary" id="analyzeBtn" onclick="analyzeClimb()">Analyze Climb</button>
-        <button class="success" onclick="saveCurrentLog()">Save to Log</button>
+        <button class="primary" id="analyzeBtn" onclick="analyzeClimb()">Analyze Video</button>
       </div>
       <div id="statusMsg" class="status"></div>
 
-      <div style="margin-top:14px;">
+      <div style="margin-top:10px;">
         <label>Coaching Breakdown</label>
-        <div id="reportBox" class="report card" style="background:var(--panel-2); min-height:180px; margin-top:6px;">
-Load a video or tag moments, then tap Analyze Climb.
+        <div id="reportBox" class="report card" style="background:var(--panel-2); min-height:200px; margin-top:6px;">
+Load a video, tag key moments, and tap Analyze Video.
         </div>
       </div>
     </div>
   </section>
 
-  <!-- TAB 2: PLAYBOOK & API SETTINGS -->
-  <section id="viewPlaybook" class="card hidden">
-    <h2>API Key, Model &amp; Coaching Playbook ("What Great Looks Like")</h2>
+  <!-- TAB 3: POST-SESSION REVIEW & LOGGING -->
+  <section id="viewReview" class="grid two-col hidden">
+    <div class="card">
+      <h2>Post-Session Review</h2>
+      <div class="row" style="margin-top:0;">
+        <div class="field">
+          <label>Session Quality (1 = Low, 5 = High)</label>
+          <select id="sessionQuality">
+            <option value="5">5 - High / Dialed</option>
+            <option value="4">4 - Solid</option>
+            <option value="3" selected>3 - Average</option>
+            <option value="2">2 - Sluggish / Off</option>
+            <option value="1">1 - Rough / Cut Short</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Primary Failure / Limiting Mode</label>
+          <select id="failureMode">
+            <option value="None / Sent">None / Sent</option>
+            <option value="Fatigue / Forearm Pump">Fatigue / Forearm Pump</option>
+            <option value="Tension / Foot Cut">Tension / Foot Cut</option>
+            <option value="Technical / Beta / Clipping">Technical / Beta / Clipping</option>
+            <option value="Mindset / Hesitation">Mindset / Hesitation</option>
+          </select>
+        </div>
+      </div>
+
+      <h3>What Could Have Improved Performance?</h3>
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th>Factor</th>
+            <th>Not a factor</th>
+            <th>Maybe</th>
+            <th>Likely a factor</th>
+          </tr>
+        </thead>
+        <tbody id="factorMatrixBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Success Notes &amp; Save Complete Session</h2>
+      <div class="field">
+        <label>Success Notes (What clicked, sends, high points, next change)</label>
+        <textarea id="successNotes" style="min-height:130px;" placeholder="Log what felt smooth, benchmark loads hit, and the #1 change for next session..."></textarea>
+      </div>
+      <div class="row">
+        <button class="success" onclick="saveFullSession()">Save Complete Session to Log</button>
+        <button class="warn" onclick="debriefWithCoach()">Coach Debrief on Session</button>
+      </div>
+      <div id="reviewStatus" class="status"></div>
+      <div id="debriefBox" class="report card" style="background:var(--panel-2); min-height:140px; margin-top:10px;">
+Save your session or tap "Coach Debrief on Session" for a post-session summary and next-session adjustment.
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: BENCHMARKS & SELF-ASSESSMENT -->
+  <section id="viewAssess" class="card hidden">
+    <h2>Benchmarks &amp; Self-Assessment Profile</h2>
+    <p class="sub" style="margin-top:0;">Saved locally and automatically passed to the AI Coach so every prescription matches your real numbers.</p>
     <div class="row">
-      <div class="field" style="flex:2; min-width:220px;">
-        <label>Gemini API Key (Stored locally in this browser)</label>
+      <div class="field"><label>Tindeq Max Pull Left (lb)</label><input type="number" step="0.1" id="bmMaxL" /></div>
+      <div class="field"><label>Tindeq Max Pull Right (lb)</label><input type="number" step="0.1" id="bmMaxR" /></div>
+      <div class="field"><label>Critical Force Left (lb)</label><input type="number" step="0.1" id="bmCfL" /></div>
+      <div class="field"><label>Critical Force Right (lb)</label><input type="number" step="0.1" id="bmCfR" /></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>10s Max Hang B (+lb)</label><input type="number" step="0.5" id="bmHangB" /></div>
+      <div class="field"><label>Weighted Pull-Up 1RM (+lb)</label><input type="number" step="0.5" id="bmPull1RM" /></div>
+      <div class="field"><label>Pinch Max Wide / Narrow (lb)</label><input type="text" id="bmPinch" placeholder="e.g. 42 / 38" /></div>
+      <div class="field"><label>Current SCF Load L/R (lb)</label><input type="text" id="bmScf" placeholder="e.g. 33 / 30" /></div>
+    </div>
+    <h3>Self-Assessment Ratings (1–10)</h3>
+    <div class="row" id="ratingsGrid"></div>
+    <div class="field" style="margin-top:8px;">
+      <label>Assessment Notes</label>
+      <textarea id="bmNotes" placeholder="Testing conditions, hand order, food/sleep context..."></textarea>
+    </div>
+    <button class="primary" onclick="saveBenchmarks()">Save Benchmarks &amp; Ratings</button>
+    <span id="bmNotice" class="sub" style="margin-left:10px;"></span>
+  </section>
+
+  <!-- TAB 5: CLIMB LOG -->
+  <section id="viewLog" class="card hidden">
+    <div class="row" style="justify-content:space-between; margin-top:0;">
+      <h2 style="margin:0;">Complete Training &amp; Climbing Log</h2>
+      <button onclick="exportLogJson()">Export JSON</button>
+    </div>
+    <div id="logList"></div>
+  </section>
+
+  <!-- TAB 6: PLAYBOOK & API -->
+  <section id="viewPlaybook" class="card hidden">
+    <h2>API Settings, Active Cautions &amp; Coaching Playbook</h2>
+    <div class="row">
+      <div class="field" style="flex:2; min-width:210px;">
+        <label>Gemini API Key (Stored locally on this device)</label>
         <input type="password" id="apiKeyInput" placeholder="AIza..." />
       </div>
-      <div class="field" style="flex:1; min-width:180px;">
+      <div class="field" style="flex:1; min-width:170px;">
         <label>Model</label>
         <select id="modelSelect">
           <option value="gemini-3.8-flash">gemini-3.8-flash (Fast multimodal)</option>
@@ -202,7 +399,12 @@ Load a video or tag moments, then tap Analyze Climb.
     </div>
 
     <div class="field">
-      <label>Coaching Rubric &amp; Coach Cues (Edit to match your favorite coaches &amp; blogs)</label>
+      <label>Pinned Cautions &amp; Current Phase Focus (Shown at top of app &amp; sent to coach)</label>
+      <textarea id="cautionsInput" style="min-height:85px;"></textarea>
+    </div>
+
+    <div class="field">
+      <label>Coaching Playbook (Dan Beall + Charlie Schreiber + Steve Bechtel + Autoregulation)</label>
       <textarea id="playbookInput" style="min-height:240px;"></textarea>
     </div>
 
@@ -210,62 +412,216 @@ Load a video or tag moments, then tap Analyze Climb.
     <span id="savedNotice" class="sub" style="margin-left:10px;"></span>
   </section>
 
-  <!-- TAB 3: CLIMB LOG -->
-  <section id="viewLog" class="card hidden">
-    <div class="row" style="justify-content:space-between; margin-top:0;">
-      <h2 style="margin:0;">Saved Climb Sessions</h2>
-      <button onclick="exportLogJson()">Export JSON</button>
-    </div>
-    <div id="logList"></div>
-  </section>
-
   <canvas id="captureCanvas" class="hidden"></canvas>
 
   <script>
-    const DEFAULT_PLAYBOOK = `You are a demanding, detail-focused sport climbing coach.
-Analyze the climber's movement using the tagged timestamps, grabbed frames, and route notes.
-State clearly when camera perspective limits exact 3D angle certainty—never invent false degree precision.
+    const SESSION_TYPES = ["Board", "Power", "Endurance", "Skill focus", "Projecting", "Open Session", "Outdoor"];
+    const SKILL_FOCUSES = ["Footwork", "Perfect Clips", "Breathing & Equilibrium", "Route Reading", "Tension", "Soft grip"];
+    const TRAINING_ACTS = ["Hangboard (Tindeq)", "Pinch Block", "Session Board", "Pulling", "Pressing", "Shoulder Rehab (I/Y/T/Bands)", "Hinge", "Squat", "Core", "Cardio", "Sailing"];
+    const PERF_FACTORS = ["Recovery", "Nutrition", "Route Reading", "Power Moves", "Endurance", "Tactics (rest, timing, pace)", "Mindset"];
+    const RATING_KEYS = ["Overhang", "Vertical", "Finger Strength", "Endurance", "Lead Confidence", "Footwork", "Power Moves"];
 
-Evaluate all four areas with specific timestamps:
-1. SHOULDER-TO-WALL ANGLE & BODY TENSION: Assess hip proximity to the wall, open vs. twisted hips, flagging/foot pressure, and whether shoulders stay engaged/packed vs. sagging or pulling straight out with bent elbows.
-2. CLIPPING POSITION & MECHANICS: Evaluate foot stance stability before clipping, draw/bolt height relative to waist/chest/face, slack management, hand/body sequence into the clip, and any back-clip or rope-behind-leg risks.
-3. SPEED, TEMPO & PACING: Identify where movement is fluid and controlled vs. rushed/panicky, hesitant/stalling on bad holds, or burning energy with excessive regrips.
-4. SPORT CLIMB TACTICS & NEXT-BURN DRILL: Recommend sequence reading, rest/shakeout efficiency, clipping order/extended draw tactics if relevant, and give ONE specific drill for the next session.`;
+    const DEFAULT_CAUTIONS = `CAUTION: Manage toe pain actively (taping, shoe choice) • Wrist load reduction when irritated • Respect Green/Yellow/Red readiness.\nCURRENT FOCUS: Body tension ("Pull the wall to your hips") & precise, quiet footwork ("Look it on, place it once") • Route reading & clean clipping stances.`;
 
-    let capturedFrames = []; // { timeSec, label, note, dataUrl }
-    let latestReport = "";
-    let climbLogs = JSON.parse(localStorage.getItem("climb_coach_logs_v1") || "[]");
+    const DEFAULT_PLAYBOOK = `You are an elite sport climbing movement analyst, tactical coach, and strength/conditioning programmer integrating:
+- Dan Beall (Hooper's Beta / Testpiece): off-foot counter-pressure & axis of rotation, control-hand bias & shoulder line toward target, straight-arm runway vs. premature lock-offs, and crossover mechanics (rolling vs. swimming).
+- Charlie Schreiber (Paradigm Climbing): pre-move tension sequencing ("feet-first" organization), deadpoint/momentum control, grip/regrip economy, movement tool selection, and decision flow under fatigue.
+- Steve Bechtel (Climb Strong): motor + metabolic specificity, intensity calibration, progression direction, variability, individuality/mastery, simplicity, effort, aerobic vs. anaerobic energy management, and off-the-wall programming.
+
+CRITICAL ANALYSIS RULES:
+1. TRACE CAUSE AND EFFECT: Trace what the feet, hips, and tension setup did 0.5-1.0s BEFORE the upper body struggled, regripped, or slipped.
+2. HONEST 3D PERSPECTIVE: Explicitly note when camera angle limits exact 3D certainty; never invent fake protractor degrees.
+3. AUTOREGULATION & INJURY GUARDRAILS: Honor Green/Yellow/Red readiness, active cautions, and joint/tendon feedback. Keep prescriptions simple, prioritized, and limited to 1-2 cues per burn.
+
+VIDEO ANALYSIS OUTPUT FORMAT (with timestamps 0.0s):
+1. PRE-MOVE & OFF-FOOT FORENSICS
+2. SHOULDER-TO-WALL ANGLE & CROSSOVER MECHANICS
+3. TENSION SEQUENCING, STRAIGHT-ARM RUNWAY & TEMPO
+4. CLIPPING POSITION & ROPE/DRAW MECHANICS
+5. TACTICAL SUMMARY & ONE NEXT-BURN CONSTRAINT DRILL
+6. OFF-THE-WALL STRENGTH, CONDITIONING & NEXT-SESSION PLAN`;
+
+    let capturedFrames = [];
+    let latestVideoReport = "";
+    let latestPreBrief = "";
+    let climbLogs = JSON.parse(localStorage.getItem("climb_coach_logs_v2") || "[]");
+    let benchmarks = JSON.parse(localStorage.getItem("climb_benchmarks_v2") || JSON.stringify({
+      maxL: 93.6, maxR: 86.5, cfL: 57.9, cfR: 53.0, hangB: "", pull1RM: 63, pinch: "", scf: "33 / 30",
+      ratings: { Overhang: 6, Vertical: 7, "Finger Strength": 6, Endurance: 8, "Lead Confidence": 7, Footwork: 6, "Power Moves": 6 },
+      notes: "145 lb BW reference. Endurance/CF high relative to peak strength; max strength & pinch are primary physical levers."
+    }));
 
     const videoEl = document.getElementById("videoEl");
-    const videoInput = document.getElementById("videoInput");
     const canvas = document.getElementById("captureCanvas");
 
+    function buildChips(containerId, items) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = items.map(item => `<div class="chip" onclick="this.classList.toggle('selected')">${item}</div>`).join("");
+    }
+
+    function getSelectedChips(containerId) {
+      return [...document.querySelectorAll(`#${containerId} .chip.selected`)].map(el => el.textContent);
+    }
+
+    function buildMatrix() {
+      const body = document.getElementById("factorMatrixBody");
+      body.innerHTML = PERF_FACTORS.map((f, i) => `
+        <tr>
+          <td>${f}</td>
+          <td><input type="radio" name="fac_${i}" value="Not a factor" checked /></td>
+          <td><input type="radio" name="fac_${i}" value="Maybe a factor" /></td>
+          <td><input type="radio" name="fac_${i}" value="Likely a factor" /></td>
+        </tr>
+      `).join("");
+    }
+
+    function buildRatings() {
+      const grid = document.getElementById("ratingsGrid");
+      grid.innerHTML = RATING_KEYS.map(k => `
+        <div class="field" style="min-width:115px;">
+          <label>${k} (1-10)</label>
+          <input type="number" min="1" max="10" id="rate_${k.replace(/\s+/g, '_')}" value="${benchmarks.ratings?.[k] || 6}" />
+        </div>
+      `).join("");
+    }
+
     function init() {
+      buildChips("sessionTypeChips", SESSION_TYPES);
+      buildChips("skillFocusChips", SKILL_FOCUSES);
+      buildChips("trainingChips", TRAINING_ACTS);
+      buildMatrix();
+      buildRatings();
+
       document.getElementById("apiKeyInput").value = localStorage.getItem("gemini_api_key_v1") || "";
       document.getElementById("modelSelect").value = localStorage.getItem("gemini_model_v1") || "gemini-3.8-flash";
-      document.getElementById("playbookInput").value = localStorage.getItem("climb_playbook_v1") || DEFAULT_PLAYBOOK;
+      document.getElementById("cautionsInput").value = localStorage.getItem("climb_cautions_v2") || DEFAULT_CAUTIONS;
+      document.getElementById("playbookInput").value = localStorage.getItem("climb_playbook_v2") || DEFAULT_PLAYBOOK;
+      document.getElementById("bannerText").textContent = document.getElementById("cautionsInput").value;
+
+      document.getElementById("bmMaxL").value = benchmarks.maxL || "";
+      document.getElementById("bmMaxR").value = benchmarks.maxR || "";
+      document.getElementById("bmCfL").value = benchmarks.cfL || "";
+      document.getElementById("bmCfR").value = benchmarks.cfR || "";
+      document.getElementById("bmHangB").value = benchmarks.hangB || "";
+      document.getElementById("bmPull1RM").value = benchmarks.pull1RM || "";
+      document.getElementById("bmPinch").value = benchmarks.pinch || "";
+      document.getElementById("bmScf").value = benchmarks.scf || "";
+      document.getElementById("bmNotes").value = benchmarks.notes || "";
+
       renderLogs();
     }
 
     function showTab(name) {
-      ["coach", "playbook", "log"].forEach(t => {
-        document.getElementById("view" + t[0].toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== name);
+      const map = { pre: "viewPre", video: "viewVideo", review: "viewReview", assess: "viewAssess", log: "viewLog", playbook: "viewPlaybook" };
+      const tabs = { pre: "tabPre", video: "tabVideo", review: "tabReview", assess: "tabAssess", log: "tabLog", playbook: "tabPlaybook" };
+      Object.keys(map).forEach(k => {
+        document.getElementById(map[k]).classList.toggle("hidden", k !== name);
+        document.getElementById(tabs[k]).classList.toggle("active", k === name);
       });
-      document.getElementById("tabCoach").classList.toggle("active", name === "coach");
-      document.getElementById("tabPlaybook").classList.toggle("active", name === "playbook");
-      document.getElementById("tabLog").classList.toggle("active", name === "log");
     }
 
     function saveSettings() {
       localStorage.setItem("gemini_api_key_v1", document.getElementById("apiKeyInput").value.trim());
       localStorage.setItem("gemini_model_v1", document.getElementById("modelSelect").value);
-      localStorage.setItem("climb_playbook_v1", document.getElementById("playbookInput").value);
+      localStorage.setItem("climb_cautions_v2", document.getElementById("cautionsInput").value);
+      localStorage.setItem("climb_playbook_v2", document.getElementById("playbookInput").value);
+      document.getElementById("bannerText").textContent = document.getElementById("cautionsInput").value;
       const n = document.getElementById("savedNotice");
-      n.textContent = "Saved locally.";
+      n.textContent = "Saved.";
       setTimeout(() => (n.textContent = ""), 2500);
     }
 
-    videoInput.addEventListener("change", e => {
+    function saveBenchmarks() {
+      const ratings = {};
+      RATING_KEYS.forEach(k => {
+        ratings[k] = Number(document.getElementById("rate_" + k.replace(/\s+/g, "_")).value) || 5;
+      });
+      benchmarks = {
+        maxL: document.getElementById("bmMaxL").value,
+        maxR: document.getElementById("bmMaxR").value,
+        cfL: document.getElementById("bmCfL").value,
+        cfR: document.getElementById("bmCfR").value,
+        hangB: document.getElementById("bmHangB").value,
+        pull1RM: document.getElementById("bmPull1RM").value,
+        pinch: document.getElementById("bmPinch").value,
+        scf: document.getElementById("bmScf").value,
+        ratings,
+        notes: document.getElementById("bmNotes").value
+      };
+      localStorage.setItem("climb_benchmarks_v2", JSON.stringify(benchmarks));
+      const n = document.getElementById("bmNotice");
+      n.textContent = "Benchmarks saved.";
+      setTimeout(() => (n.textContent = ""), 2500);
+    }
+
+    function buildContextSummary() {
+      const sTypes = getSelectedChips("sessionTypeChips").join(", ") || "None selected";
+      const sSkills = getSelectedChips("skillFocusChips").join(", ") || "None selected";
+      const sTrain = getSelectedChips("trainingChips").join(", ") || "None selected";
+      const recent = climbLogs.slice(0, 3).map(l => `- ${l.date} [${l.readiness}] ${l.mode} (Quality ${l.quality}/5, Limiters: ${l.likelyFactors.join(", ") || "none"}): ${l.successNotes}`).join("\n") || "No prior sessions logged.";
+
+      return `ACTIVE CAUTIONS & FOCUS:\n${document.getElementById("cautionsInput").value}\n
+BENCHMARKS: Max Pull L/R: ${benchmarks.maxL}/${benchmarks.maxR} lb | CF L/R: ${benchmarks.cfL}/${benchmarks.cfR} lb | 10s Hang B: +${benchmarks.hangB || "?"} lb | Pull-Up 1RM: +${benchmarks.pull1RM} lb | Pinch W/N: ${benchmarks.pinch || "?"} | SCF: ${benchmarks.scf}\n
+TODAY'S PRE-SESSION CHECK-IN:
+- Mode: ${document.getElementById("sessionMode").value} | Readiness: ${document.getElementById("readinessColor").value}
+- Recovery Days Prior: ${document.getElementById("recDays").value}/5 | Feeling Today: ${document.getElementById("recToday").value}/5 | Finger Test: ${document.getElementById("fingerPct").value || "N/A"}% | 5-Pull-Up Test: ${document.getElementById("pullTest").value}/5
+- Session Types: ${sTypes}
+- Skill Focuses: ${sSkills}
+- Off-Wall / Training Activities: ${sTrain}
+- Pre-Climb Plan & Notes: ${document.getElementById("prePlanNotes").value || "None"}\n
+RECENT SESSIONS:\n${recent}`;
+    }
+
+    async function callGemini(parts, statusId, outputId, btnId) {
+      const apiKey = (document.getElementById("apiKeyInput").value || localStorage.getItem("gemini_api_key_v1") || "").trim();
+      if (!apiKey) {
+        document.getElementById(statusId).textContent = "Add your Gemini API key in 'Playbook & API' first.";
+        return null;
+      }
+      const model = document.getElementById("modelSelect").value || "gemini-3.8-flash";
+      const playbook = document.getElementById("playbookInput").value || DEFAULT_PLAYBOOK;
+      const btn = document.getElementById(btnId);
+      const statusEl = document.getElementById(statusId);
+      const outEl = document.getElementById(outputId);
+
+      btn.disabled = true;
+      statusEl.textContent = `Running ${model}...`;
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: playbook }] },
+              contents: [{ role: "user", parts }]
+            })
+          }
+        );
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+        const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n").trim() || "No response.";
+        outEl.textContent = text;
+        statusEl.textContent = "Done.";
+        return text;
+      } catch (err) {
+        statusEl.textContent = "Error: " + err.message;
+        return null;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function generatePreBrief() {
+      const prompt = `${buildContextSummary()}\n\nTASK: Give a concise, actionable Pre-Session Coach Plan for today:
+1. READINESS VERDICT (Green/Yellow/Red confirmation & how to adjust volume/load today).
+2. SESSION STRUCTURE & EXACT LOADS/DRILLS (Climbing + Grip + Endurance + Off-the-Wall Strength based on benchmarks, active cautions, and recent logs).
+3. ONE PRIMARY SKILL CUE FOR TODAY'S SESSION.`;
+      const res = await callGemini([{ text: prompt }], "briefStatus", "briefBox", "briefBtn");
+      if (res) latestPreBrief = res;
+    }
+
+    document.getElementById("videoInput").addEventListener("change", e => {
       const file = e.target.files[0];
       if (!file) return;
       videoEl.src = URL.createObjectURL(file);
@@ -287,16 +643,13 @@ Evaluate all four areas with specific timestamps:
       const note = document.getElementById("momentNote").value.trim();
       const t = videoEl.currentTime || 0;
       let dataUrl = "";
-
       if (videoEl.videoWidth && videoEl.videoHeight) {
         const scale = Math.min(1, 960 / videoEl.videoWidth);
         canvas.width = Math.round(videoEl.videoWidth * scale);
         canvas.height = Math.round(videoEl.videoHeight * scale);
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+        canvas.getContext("2d").drawImage(videoEl, 0, 0, canvas.width, canvas.height);
         dataUrl = canvas.toDataURL("image/jpeg", 0.82);
       }
-
       capturedFrames.push({ timeSec: Number(t.toFixed(1)), label, note, dataUrl });
       document.getElementById("momentNote").value = "";
       renderFrames();
@@ -308,135 +661,114 @@ Evaluate all four areas with specific timestamps:
     }
 
     function renderFrames() {
-      const tagsEl = document.getElementById("tagsList");
-      const framesEl = document.getElementById("framesList");
-      tagsEl.innerHTML = "";
-      framesEl.innerHTML = "";
-
-      capturedFrames.forEach((f, idx) => {
-        const div = document.createElement("div");
-        div.className = "tag-item";
-        div.innerHTML = `<span><strong>${f.timeSec}s</strong> — ${f.label}${f.note ? " (" + f.note + ")" : ""}</span><button onclick="removeFrame(${idx})">✕</button>`;
-        tagsEl.appendChild(div);
-
-        if (f.dataUrl) {
-          const box = document.createElement("div");
-          box.className = "frame-box";
-          box.innerHTML = `<img src="${f.dataUrl}" alt="${f.timeSec}s frame" /><div>${f.timeSec}s • ${f.label.split(" ")[0]}</div>`;
-          framesEl.appendChild(box);
-        }
-      });
+      document.getElementById("tagsList").innerHTML = capturedFrames.map((f, i) => `
+        <div class="tag-item"><span><strong>${f.timeSec}s</strong> — ${f.label}${f.note ? " (" + f.note + ")" : ""}</span><button onclick="removeFrame(${i})">✕</button></div>
+      `).join("");
+      document.getElementById("framesList").innerHTML = capturedFrames.filter(f => f.dataUrl).map(f => `
+        <div class="frame-box"><img src="${f.dataUrl}" /><div>${f.timeSec}s • ${f.label.split(" ")[0]}</div></div>
+      `).join("");
     }
 
     async function analyzeClimb() {
-      const apiKey = (document.getElementById("apiKeyInput").value || localStorage.getItem("gemini_api_key_v1") || "").trim();
-      if (!apiKey) {
-        document.getElementById("statusMsg").textContent = "Add your Gemini API key in the 'Playbook & API' tab first.";
-        return;
-      }
-
-      const model = document.getElementById("modelSelect").value || "gemini-3.8-flash";
-      const playbook = document.getElementById("playbookInput").value || DEFAULT_PLAYBOOK;
       const route = document.getElementById("routeName").value.trim() || "Unspecified route";
       const camAngle = document.getElementById("camAngle").value;
-      const notes = document.getElementById("sessionNotes").value.trim() || "None provided";
-
+      const notes = document.getElementById("sessionNotes").value.trim() || "None";
       const tagSummary = capturedFrames.length
-        ? capturedFrames.map(f => `- ${f.timeSec}s [${f.label}]: ${f.note || "no extra note"}`).join("\n")
-        : "- No manual timestamps tagged; evaluate visible frames.";
+        ? capturedFrames.map(f => `- ${f.timeSec}s [${f.label}]: ${f.note || "no note"}`).join("\n")
+        : "- No manual timestamps tagged.";
 
-      const promptText = `Route: ${route}
-Camera angle: ${camAngle}
-Climber notes on speed, clipping & tactics: ${notes}
-
-Tagged timestamps:
-${tagSummary}
-
-Provide your coaching analysis following the system instructions.`;
-
-      const parts = [{ text: promptText }];
+      const parts = [{ text: `${buildContextSummary()}\n\nVIDEO ANALYSIS REQUEST:\nRoute: ${route}\nCamera Angle: ${camAngle}\nClimber Notes: ${notes}\nTagged Timestamps:\n${tagSummary}\n\nProvide the 6-section coaching breakdown.` }];
       for (const f of capturedFrames) {
-        if (f.dataUrl && f.dataUrl.startsWith("data:image/jpeg;base64,")) {
-          const base64Data = f.dataUrl.split(",")[1];
-          parts.push({ text: `Frame at ${f.timeSec}s — ${f.label} ${f.note ? "(" + f.note + ")" : ""}:` });
-          parts.push({ inline_data: { mime_type: "image/jpeg", data: base64Data } });
+        if (f.dataUrl?.startsWith("data:image/jpeg;base64,")) {
+          parts.push({ text: `Frame at ${f.timeSec}s (${f.label} ${f.note}):` });
+          parts.push({ inline_data: { mime_type: "image/jpeg", data: f.dataUrl.split(",")[1] } });
         }
       }
-
-      const btn = document.getElementById("analyzeBtn");
-      const statusEl = document.getElementById("statusMsg");
-      const reportEl = document.getElementById("reportBox");
-
-      btn.disabled = true;
-      statusEl.textContent = `Sending ${capturedFrames.length} tagged frame(s) to ${model}...`;
-
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              system_instruction: { parts: [{ text: playbook }] },
-              contents: [{ role: "user", parts }]
-            })
-          }
-        );
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error?.message || `HTTP ${res.status}`);
-        }
-
-        const outText = data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n").trim() || "No text returned.";
-        latestReport = outText;
-        reportEl.textContent = outText;
-        statusEl.textContent = "Analysis complete.";
-      } catch (err) {
-        statusEl.textContent = "Error: " + err.message;
-      } finally {
-        btn.disabled = false;
-      }
+      const res = await callGemini(parts, "statusMsg", "reportBox", "analyzeBtn");
+      if (res) latestVideoReport = res;
     }
 
-    function saveCurrentLog() {
+    function collectFactors() {
+      const matrix = {};
+      const likely = [];
+      PERF_FACTORS.forEach((f, i) => {
+        const val = document.querySelector(`input[name="fac_${i}"]:checked`)?.value || "Not a factor";
+        matrix[f] = val;
+        if (val === "Likely a factor") likely.push(f);
+      });
+      return { matrix, likely };
+    }
+
+    function saveFullSession() {
+      const { matrix, likely } = collectFactors();
       const entry = {
         id: Date.now(),
         date: new Date().toLocaleDateString(),
-        route: document.getElementById("routeName").value.trim() || "Untitled Burn",
-        camAngle: document.getElementById("camAngle").value,
-        tags: capturedFrames.map(({ timeSec, label, note }) => ({ timeSec, label, note })),
-        report: latestReport || document.getElementById("reportBox").textContent
+        mode: document.getElementById("sessionMode").value,
+        readiness: document.getElementById("readinessColor").value,
+        recDays: document.getElementById("recDays").value,
+        recToday: document.getElementById("recToday").value,
+        fingerPct: document.getElementById("fingerPct").value,
+        pullTest: document.getElementById("pullTest").value,
+        sessionTypes: getSelectedChips("sessionTypeChips"),
+        skillFocuses: getSelectedChips("skillFocusChips"),
+        trainingActs: getSelectedChips("trainingChips"),
+        route: document.getElementById("routeName").value.trim(),
+        quality: document.getElementById("sessionQuality").value,
+        failureMode: document.getElementById("failureMode").value,
+        factorMatrix: matrix,
+        likelyFactors: likely,
+        successNotes: document.getElementById("successNotes").value.trim(),
+        preBrief: latestPreBrief,
+        videoReport: latestVideoReport
       };
       climbLogs.unshift(entry);
-      localStorage.setItem("climb_coach_logs_v1", JSON.stringify(climbLogs));
+      localStorage.setItem("climb_coach_logs_v2", JSON.stringify(climbLogs));
       renderLogs();
-      document.getElementById("statusMsg").textContent = "Saved burn to Climb Log.";
+      document.getElementById("reviewStatus").textContent = "Complete session saved to Log.";
+    }
+
+    async function debriefWithCoach() {
+      const { matrix, likely } = collectFactors();
+      const prompt = `${buildContextSummary()}\n\nPOST-SESSION REVIEW:
+- Quality: ${document.getElementById("sessionQuality").value}/5 | Primary Failure Mode: ${document.getElementById("failureMode").value}
+- Likely Limiting Factors: ${likely.join(", ") || "None flagged"}
+- Full Factor Matrix: ${JSON.stringify(matrix)}
+- Success Notes: ${document.getElementById("successNotes").value || "None"}
+- Video Critique Summary: ${latestVideoReport || "No video analyzed today"}\n
+TASK: Provide a tight post-session debrief: (1) What worked & key takeaway, (2) Pattern check across recovery/factors, and (3) Exact focus & off-the-wall adjustment for next session.`;
+      await callGemini([{ text: prompt }], "reviewStatus", "debriefBox", "analyzeBtn");
     }
 
     function renderLogs() {
       document.getElementById("logCount").textContent = climbLogs.length;
-      const container = document.getElementById("logList");
+      const el = document.getElementById("logList");
       if (!climbLogs.length) {
-        container.innerHTML = '<p class="sub">No saved burns yet.</p>';
+        el.innerHTML = '<p class="sub">No sessions logged yet.</p>';
         return;
       }
-      container.innerHTML = climbLogs
-        .map(item => `
-          <div class="log-entry">
-            <strong>${item.date} — ${item.route}</strong> <span class="sub">(${item.camAngle})</span>
-            <div class="report" style="margin-top:6px;">${item.report}</div>
+      el.innerHTML = climbLogs.map(item => `
+        <div class="log-entry">
+          <div>
+            <strong>${item.date}</strong> • <span class="badge ${item.readiness.toLowerCase()}">${item.readiness}</span>
+            <strong>${item.mode}</strong> ${item.route ? "— " + item.route : ""} (Quality: ${item.quality}/5)
           </div>
-        `)
-        .join("");
+          <div class="sub" style="margin-top:3px;">
+            Rec: ${item.recDays}/${item.recToday} • Finger: ${item.fingerPct || "-"}% • PullTest: ${item.pullTest}/5 • Failure: ${item.failureMode}
+            ${item.likelyFactors?.length ? " • Likely Limiters: " + item.likelyFactors.join(", ") : ""}
+          </div>
+          ${item.successNotes ? `<div style="margin-top:5px;"><strong>Notes:</strong> ${item.successNotes}</div>` : ""}
+          ${item.videoReport ? `<details style="margin-top:6px;"><summary style="cursor:pointer; color:var(--accent);">View Video Critique</summary><div class="report" style="margin-top:6px;">${item.videoReport}</div></details>` : ""}
+        </div>
+      `).join("");
     }
 
     function exportLogJson() {
-      const blob = new Blob([JSON.stringify(climbLogs, null, 2)], { type: "application/json" });
+      const blob = new Blob([JSON.stringify({ benchmarks, logs: climbLogs }, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "sport-climb-coach-log.json";
+      a.download = "sport-climb-coach-full-log.json";
       a.click();
       URL.revokeObjectURL(url);
     }
