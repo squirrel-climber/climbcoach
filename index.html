@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sport Climb Video Coach</title>
+  <style>
+    :root {
+      --bg: #0f1318;
+      --panel: #171d26;
+      --panel-2: #1f2733;
+      --text: #eef2f6;
+      --muted: #9aa7b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --border: #2b3646;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+      max-width: 960px;
+      margin-inline: auto;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 1.2rem; margin: 0; }
+    .sub { color: var(--muted); font-size: 0.85rem; }
+    .tabs { display: flex; gap: 8px; }
+    button, select, input, textarea {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: #06121c; border: none; }
+    button.success { background: var(--accent-2); color: #06180d; border: none; }
+    button.active { outline: 2px solid var(--accent); }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 820px) {
+      .grid.two-col { grid-template-columns: 1.15fr 0.85fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .card h2 { font-size: 1rem; margin: 0 0 10px; }
+    video {
+      width: 100%;
+      max-height: 360px;
+      background: #000;
+      border-radius: 8px;
+      display: block;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    label { font-size: 0.8rem; color: var(--muted); }
+    textarea { width: 100%; min-height: 90px; resize: vertical; }
+    .tags { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; max-height: 220px; overflow-y: auto; }
+    .tag-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel-2);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+    .frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin-top: 10px; }
+    .frame-box {
+      background: var(--panel-2);
+      border-radius: 8px;
+      padding: 5px;
+      text-align: center;
+      font-size: 0.75rem;
+    }
+    .frame-box img { width: 100%; height: 72px; object-fit: cover; border-radius: 5px; }
+    .hidden { display: none; }
+    .status { font-size: 0.85rem; color: var(--warn); margin-top: 8px; white-space: pre-wrap; }
+    .report { line-height: 1.5; font-size: 0.92rem; white-space: pre-wrap; }
+    .log-entry {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 10px;
+      font-size: 0.86rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Sport Climb Video Coach</h1>
+      <div class="sub">Direct Gemini API • Shoulder-to-Wall, Clipping, Tempo &amp; Tactics</div>
+    </div>
+    <div class="tabs">
+      <button id="tabCoach" class="active" onclick="showTab('coach')">Coach Lab</button>
+      <button id="tabPlaybook" onclick="showTab('playbook')">Playbook &amp; API</button>
+      <button id="tabLog" onclick="showTab('log')">Climb Log (<span id="logCount">0</span>)</button>
+    </div>
+  </header>
+
+  <!-- TAB 1: COACH LAB -->
+  <section id="viewCoach" class="grid two-col">
+    <div class="card">
+      <h2>1. Video &amp; Key Moments</h2>
+      <input type="file" id="videoInput" accept="video/*" />
+      <div class="row">
+        <button onclick="stepTime(-0.2)">-0.2s</button>
+        <button onclick="stepTime(0.2)">+0.2s</button>
+        <span id="timeReadout" class="sub">0.0s</span>
+      </div>
+      <div class="row" style="margin-top: 10px;">
+        <video id="videoEl" controls playsinline></video>
+      </div>
+
+      <div class="row">
+        <select id="momentType">
+          <option value="Shoulder-to-Wall / Hip Angle">Shoulder-to-Wall / Hip Angle</option>
+          <option value="Clipping Setup & Stance">Clipping Setup &amp; Stance</option>
+          <option value="Clip Pull / Draw / Rope">Clip Pull / Draw / Rope</option>
+          <option value="Crux Tempo & Speed">Crux Tempo &amp; Speed</option>
+          <option value="Rest / Shakeout Tactics">Rest / Shakeout Tactics</option>
+        </select>
+        <input type="text" id="momentNote" placeholder="Optional note (e.g. high clip, barn-door)" style="flex:1; min-width:140px;" />
+        <button onclick="addTagAndFrame()">Tag + Grab Frame</button>
+      </div>
+
+      <div id="tagsList" class="tags"></div>
+      <div id="framesList" class="frames"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Route Context &amp; Analysis</h2>
+      <div class="row" style="margin-top:0;">
+        <div class="field" style="flex:1;">
+          <label>Route / Grade</label>
+          <input type="text" id="routeName" placeholder="e.g. 5.11a overhanging bolt line" />
+        </div>
+        <div class="field" style="flex:1;">
+          <label>Camera Angle</label>
+          <select id="camAngle">
+            <option value="Three-quarter view to wall">Three-quarter view to wall</option>
+            <option value="Side / profile view">Side / profile view</option>
+            <option value="Behind / below climber">Behind / below climber</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Climb Speed, Clipping &amp; Tactical Notes</label>
+        <textarea id="sessionNotes" placeholder="Where did you rush, hesitate, over-grip, or feel sketched on a clip?"></textarea>
+      </div>
+
+      <div class="row">
+        <button class="primary" id="analyzeBtn" onclick="analyzeClimb()">Analyze Climb</button>
+        <button class="success" onclick="saveCurrentLog()">Save to Log</button>
+      </div>
+      <div id="statusMsg" class="status"></div>
+
+      <div style="margin-top:14px;">
+        <label>Coaching Breakdown</label>
+        <div id="reportBox" class="report card" style="background:var(--panel-2); min-height:180px; margin-top:6px;">
+Load a video or tag moments, then tap Analyze Climb.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: PLAYBOOK & API SETTINGS -->
+  <section id="viewPlaybook" class="card hidden">
+    <h2>API Key, Model &amp; Coaching Playbook ("What Great Looks Like")</h2>
+    <div class="row">
+      <div class="field" style="flex:2; min-width:220px;">
+        <label>Gemini API Key (Stored locally in this browser)</label>
+        <input type="password" id="apiKeyInput" placeholder="AIza..." />
+      </div>
+      <div class="field" style="flex:1; min-width:180px;">
+        <label>Model</label>
+        <select id="modelSelect">
+          <option value="gemini-3.8-flash">gemini-3.8-flash (Fast multimodal)</option>
+          <option value="gemini-4-carbon">gemini-4-carbon (Deepest reasoning)</option>
+          <option value="gemini-4-neon">gemini-4-neon (Fast Gemini 4)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Coaching Rubric &amp; Coach Cues (Edit to match your favorite coaches &amp; blogs)</label>
+      <textarea id="playbookInput" style="min-height:240px;"></textarea>
+    </div>
+
+    <button class="primary" onclick="saveSettings()">Save Settings &amp; Playbook</button>
+    <span id="savedNotice" class="sub" style="margin-left:10px;"></span>
+  </section>
+
+  <!-- TAB 3: CLIMB LOG -->
+  <section id="viewLog" class="card hidden">
+    <div class="row" style="justify-content:space-between; margin-top:0;">
+      <h2 style="margin:0;">Saved Climb Sessions</h2>
+      <button onclick="exportLogJson()">Export JSON</button>
+    </div>
+    <div id="logList"></div>
+  </section>
+
+  <canvas id="captureCanvas" class="hidden"></canvas>
+
+  <script>
+    const DEFAULT_PLAYBOOK = `You are a demanding, detail-focused sport climbing coach.
+Analyze the climber's movement using the tagged timestamps, grabbed frames, and route notes.
+State clearly when camera perspective limits exact 3D angle certainty—never invent false degree precision.
+
+Evaluate all four areas with specific timestamps:
+1. SHOULDER-TO-WALL ANGLE & BODY TENSION: Assess hip proximity to the wall, open vs. twisted hips, flagging/foot pressure, and whether shoulders stay engaged/packed vs. sagging or pulling straight out with bent elbows.
+2. CLIPPING POSITION & MECHANICS: Evaluate foot stance stability before clipping, draw/bolt height relative to waist/chest/face, slack management, hand/body sequence into the clip, and any back-clip or rope-behind-leg risks.
+3. SPEED, TEMPO & PACING: Identify where movement is fluid and controlled vs. rushed/panicky, hesitant/stalling on bad holds, or burning energy with excessive regrips.
+4. SPORT CLIMB TACTICS & NEXT-BURN DRILL: Recommend sequence reading, rest/shakeout efficiency, clipping order/extended draw tactics if relevant, and give ONE specific drill for the next session.`;
+
+    let capturedFrames = []; // { timeSec, label, note, dataUrl }
+    let latestReport = "";
+    let climbLogs = JSON.parse(localStorage.getItem("climb_coach_logs_v1") || "[]");
+
+    const videoEl = document.getElementById("videoEl");
+    const videoInput = document.getElementById("videoInput");
+    const canvas = document.getElementById("captureCanvas");
+
+    function init() {
+      document.getElementById("apiKeyInput").value = localStorage.getItem("gemini_api_key_v1") || "";
+      document.getElementById("modelSelect").value = localStorage.getItem("gemini_model_v1") || "gemini-3.8-flash";
+      document.getElementById("playbookInput").value = localStorage.getItem("climb_playbook_v1") || DEFAULT_PLAYBOOK;
+      renderLogs();
+    }
+
+    function showTab(name) {
+      ["coach", "playbook", "log"].forEach(t => {
+        document.getElementById("view" + t[0].toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== name);
+      });
+      document.getElementById("tabCoach").classList.toggle("active", name === "coach");
+      document.getElementById("tabPlaybook").classList.toggle("active", name === "playbook");
+      document.getElementById("tabLog").classList.toggle("active", name === "log");
+    }
+
+    function saveSettings() {
+      localStorage.setItem("gemini_api_key_v1", document.getElementById("apiKeyInput").value.trim());
+      localStorage.setItem("gemini_model_v1", document.getElementById("modelSelect").value);
+      localStorage.setItem("climb_playbook_v1", document.getElementById("playbookInput").value);
+      const n = document.getElementById("savedNotice");
+      n.textContent = "Saved locally.";
+      setTimeout(() => (n.textContent = ""), 2500);
+    }
+
+    videoInput.addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      videoEl.src = URL.createObjectURL(file);
+      capturedFrames = [];
+      renderFrames();
+    });
+
+    videoEl.addEventListener("timeupdate", () => {
+      document.getElementById("timeReadout").textContent = videoEl.currentTime.toFixed(1) + "s";
+    });
+
+    function stepTime(delta) {
+      if (!videoEl.duration) return;
+      videoEl.currentTime = Math.max(0, Math.min(videoEl.duration, videoEl.currentTime + delta));
+    }
+
+    function addTagAndFrame() {
+      const label = document.getElementById("momentType").value;
+      const note = document.getElementById("momentNote").value.trim();
+      const t = videoEl.currentTime || 0;
+      let dataUrl = "";
+
+      if (videoEl.videoWidth && videoEl.videoHeight) {
+        const scale = Math.min(1, 960 / videoEl.videoWidth);
+        canvas.width = Math.round(videoEl.videoWidth * scale);
+        canvas.height = Math.round(videoEl.videoHeight * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+        dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+      }
+
+      capturedFrames.push({ timeSec: Number(t.toFixed(1)), label, note, dataUrl });
+      document.getElementById("momentNote").value = "";
+      renderFrames();
+    }
+
+    function removeFrame(idx) {
+      capturedFrames.splice(idx, 1);
+      renderFrames();
+    }
+
+    function renderFrames() {
+      const tagsEl = document.getElementById("tagsList");
+      const framesEl = document.getElementById("framesList");
+      tagsEl.innerHTML = "";
+      framesEl.innerHTML = "";
+
+      capturedFrames.forEach((f, idx) => {
+        const div = document.createElement("div");
+        div.className = "tag-item";
+        div.innerHTML = `<span><strong>${f.timeSec}s</strong> — ${f.label}${f.note ? " (" + f.note + ")" : ""}</span><button onclick="removeFrame(${idx})">✕</button>`;
+        tagsEl.appendChild(div);
+
+        if (f.dataUrl) {
+          const box = document.createElement("div");
+          box.className = "frame-box";
+          box.innerHTML = `<img src="${f.dataUrl}" alt="${f.timeSec}s frame" /><div>${f.timeSec}s • ${f.label.split(" ")[0]}</div>`;
+          framesEl.appendChild(box);
+        }
+      });
+    }
+
+    async function analyzeClimb() {
+      const apiKey = (document.getElementById("apiKeyInput").value || localStorage.getItem("gemini_api_key_v1") || "").trim();
+      if (!apiKey) {
+        document.getElementById("statusMsg").textContent = "Add your Gemini API key in the 'Playbook & API' tab first.";
+        return;
+      }
+
+      const model = document.getElementById("modelSelect").value || "gemini-3.8-flash";
+      const playbook = document.getElementById("playbookInput").value || DEFAULT_PLAYBOOK;
+      const route = document.getElementById("routeName").value.trim() || "Unspecified route";
+      const camAngle = document.getElementById("camAngle").value;
+      const notes = document.getElementById("sessionNotes").value.trim() || "None provided";
+
+      const tagSummary = capturedFrames.length
+        ? capturedFrames.map(f => `- ${f.timeSec}s [${f.label}]: ${f.note || "no extra note"}`).join("\n")
+        : "- No manual timestamps tagged; evaluate visible frames.";
+
+      const promptText = `Route: ${route}
+Camera angle: ${camAngle}
+Climber notes on speed, clipping & tactics: ${notes}
+
+Tagged timestamps:
+${tagSummary}
+
+Provide your coaching analysis following the system instructions.`;
+
+      const parts = [{ text: promptText }];
+      for (const f of capturedFrames) {
+        if (f.dataUrl && f.dataUrl.startsWith("data:image/jpeg;base64,")) {
+          const base64Data = f.dataUrl.split(",")[1];
+          parts.push({ text: `Frame at ${f.timeSec}s — ${f.label} ${f.note ? "(" + f.note + ")" : ""}:` });
+          parts.push({ inline_data: { mime_type: "image/jpeg", data: base64Data } });
+        }
+      }
+
+      const btn = document.getElementById("analyzeBtn");
+      const statusEl = document.getElementById("statusMsg");
+      const reportEl = document.getElementById("reportBox");
+
+      btn.disabled = true;
+      statusEl.textContent = `Sending ${capturedFrames.length} tagged frame(s) to ${model}...`;
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: playbook }] },
+              contents: [{ role: "user", parts }]
+            })
+          }
+        );
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || `HTTP ${res.status}`);
+        }
+
+        const outText = data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n").trim() || "No text returned.";
+        latestReport = outText;
+        reportEl.textContent = outText;
+        statusEl.textContent = "Analysis complete.";
+      } catch (err) {
+        statusEl.textContent = "Error: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function saveCurrentLog() {
+      const entry = {
+        id: Date.now(),
+        date: new Date().toLocaleDateString(),
+        route: document.getElementById("routeName").value.trim() || "Untitled Burn",
+        camAngle: document.getElementById("camAngle").value,
+        tags: capturedFrames.map(({ timeSec, label, note }) => ({ timeSec, label, note })),
+        report: latestReport || document.getElementById("reportBox").textContent
+      };
+      climbLogs.unshift(entry);
+      localStorage.setItem("climb_coach_logs_v1", JSON.stringify(climbLogs));
+      renderLogs();
+      document.getElementById("statusMsg").textContent = "Saved burn to Climb Log.";
+    }
+
+    function renderLogs() {
+      document.getElementById("logCount").textContent = climbLogs.length;
+      const container = document.getElementById("logList");
+      if (!climbLogs.length) {
+        container.innerHTML = '<p class="sub">No saved burns yet.</p>';
+        return;
+      }
+      container.innerHTML = climbLogs
+        .map(item => `
+          <div class="log-entry">
+            <strong>${item.date} — ${item.route}</strong> <span class="sub">(${item.camAngle})</span>
+            <div class="report" style="margin-top:6px;">${item.report}</div>
+          </div>
+        `)
+        .join("");
+    }
+
+    function exportLogJson() {
+      const blob = new Blob([JSON.stringify(climbLogs, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sport-climb-coach-log.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    init();
+  </script>
+</body>
+</html>
