@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sport Climb Coach & Log</title>
+  <title>Sport Climb Coach &amp; Log</title>
   <style>
     :root {
       --bg: #0f1318;
@@ -23,7 +23,7 @@
       background: var(--bg);
       color: var(--text);
       padding: 12px;
-      max-width: 980px;
+      max-width: 1020px;
       margin-inline: auto;
     }
     header {
@@ -66,8 +66,8 @@
       gap: 10px;
     }
     .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-    @media (min-width: 820px) {
-      .grid.two-col { grid-template-columns: 1.1fr 0.9fr; }
+    @media (min-width: 840px) {
+      .grid.two-col { grid-template-columns: 1.12fr 0.88fr; }
     }
     .card {
       background: var(--panel);
@@ -99,8 +99,66 @@
       text-align: center;
     }
     .matrix-table td:first-child, .matrix-table th:first-child { text-align: left; }
-    video { width: 100%; max-height: 340px; background: #000; border-radius: 8px; display: block; }
-    .tags { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-height: 200px; overflow-y: auto; }
+
+    .video-stage {
+      position: relative;
+      width: 100%;
+      background: #000;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    video {
+      width: 100%;
+      max-height: 360px;
+      display: block;
+    }
+    #overlayCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #overlayCanvas.drawing {
+      pointer-events: auto;
+      cursor: crosshair;
+    }
+
+    .scene-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .scene-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .scene-card.active-scene {
+      border-color: var(--accent);
+      background: #1a2838;
+    }
+    .scene-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .scene-time {
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 0.85rem;
+    }
+    .isolated-note {
+      margin-top: 8px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: #111720;
+      border-left: 3px solid var(--accent-2);
+      font-size: 0.88rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .tags { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-height: 180px; overflow-y: auto; }
     .tag-item {
       display: flex; justify-content: space-between; align-items: center;
       background: var(--panel-2); padding: 6px 10px; border-radius: 8px; font-size: 0.83rem;
@@ -122,7 +180,7 @@
   <header>
     <div>
       <h1>Sport Climb Coach &amp; Log</h1>
-      <div class="sub">Pre-Session Readiness • Video Forensics • Post-Session Review</div>
+      <div class="sub">Pre-Session Readiness • Chronological Video Scenes &amp; Overlays • Post-Session Review</div>
     </div>
     <div class="tabs">
       <button id="tabPre" class="active" onclick="showTab('pre')">1. Check-In &amp; Plan</button>
@@ -223,15 +281,20 @@ Fill in your readiness check on the left and tap "Generate Today's Coach Plan" t
   <!-- TAB 2: VIDEO COACH LAB -->
   <section id="viewVideo" class="grid two-col hidden">
     <div class="card">
-      <h2>1. Video &amp; Key Moments</h2>
+      <h2>1. Video, Auto Overlays &amp; Key Moments</h2>
       <input type="file" id="videoInput" accept="video/*" />
       <div class="row">
         <button onclick="stepTime(-0.2)">-0.2s</button>
         <button onclick="stepTime(0.2)">+0.2s</button>
         <span id="timeReadout" class="sub">0.0s</span>
+        <button id="toggleOverlayBtn" class="active" onclick="toggleOverlays()">Auto Overlays: ON</button>
+        <button id="drawModeBtn" onclick="toggleDrawMode()">Manual Arrow</button>
+        <button onclick="clearManualOverlays()">Clear Manual</button>
       </div>
-      <div class="row" style="margin-top:8px;">
+
+      <div class="video-stage" style="margin-top:8px;">
         <video id="videoEl" controls playsinline></video>
+        <canvas id="overlayCanvas"></canvas>
       </div>
 
       <div class="row">
@@ -252,11 +315,11 @@ Fill in your readiness check on the left and tap "Generate Today's Coach Plan" t
     </div>
 
     <div class="card">
-      <h2>2. Route Context &amp; Video Critique</h2>
+      <h2>2. Route Context &amp; Chronological Scene Feedback</h2>
       <div class="row" style="margin-top:0;">
         <div class="field">
           <label>Route / Grade</label>
-          <input type="text" id="routeName" placeholder="e.g. Steep 5.11d project ch. 2" />
+          <input type="text" id="routeName" placeholder="e.g. Green 5.12a / ch. 2" />
         </div>
         <div class="field">
           <label>Camera Angle</label>
@@ -274,16 +337,25 @@ Fill in your readiness check on the left and tap "Generate Today's Coach Plan" t
       </div>
 
       <div class="row">
-        <button class="primary" id="analyzeBtn" onclick="analyzeClimb()">Analyze Video</button>
+        <button class="primary" id="analyzeBtn" onclick="analyzeClimb()">Analyze Video (Scenes + Overlays)</button>
+        <button onclick="stopSceneLoop()">Stop Scene Loop</button>
       </div>
       <div id="statusMsg" class="status"></div>
 
-      <div style="margin-top:10px;">
-        <label>Coaching Breakdown</label>
-        <div id="reportBox" class="report card" style="background:var(--panel-2); min-height:200px; margin-top:6px;">
-Load a video, tag key moments, and tap Analyze Video.
-        </div>
+      <h3>Executive Summary</h3>
+      <div id="execSummaryBox" class="report card" style="background:var(--panel-2); min-height:90px;">
+Overall route summary and recurring movement patterns will appear here in chronological order.
       </div>
+
+      <h3>Individual Scenes (10s Clip + Isolated Note)</h3>
+      <div id="sceneList" class="scene-list">
+        <div class="sub">No scenes generated yet. Tag moments and tap "Analyze Video (Scenes + Overlays)".</div>
+      </div>
+
+      <details style="margin-top:10px;">
+        <summary style="cursor:pointer; color:var(--muted); font-size:0.84rem;">Full Raw Coaching Breakdown</summary>
+        <div id="reportBox" class="report card" style="background:var(--panel-2); margin-top:6px;"></div>
+      </details>
     </div>
   </section>
 
@@ -350,430 +422,4 @@ Save your session or tap "Coach Debrief on Session" for a post-session summary a
     <h2>Benchmarks &amp; Self-Assessment Profile</h2>
     <p class="sub" style="margin-top:0;">Saved locally and automatically passed to the AI Coach so every prescription matches your real numbers.</p>
     <div class="row">
-      <div class="field"><label>Tindeq Max Pull Left (lb)</label><input type="number" step="0.1" id="bmMaxL" /></div>
-      <div class="field"><label>Tindeq Max Pull Right (lb)</label><input type="number" step="0.1" id="bmMaxR" /></div>
-      <div class="field"><label>Critical Force Left (lb)</label><input type="number" step="0.1" id="bmCfL" /></div>
-      <div class="field"><label>Critical Force Right (lb)</label><input type="number" step="0.1" id="bmCfR" /></div>
-    </div>
-    <div class="row">
-      <div class="field"><label>10s Max Hang B (+lb)</label><input type="number" step="0.5" id="bmHangB" /></div>
-      <div class="field"><label>Weighted Pull-Up 1RM (+lb)</label><input type="number" step="0.5" id="bmPull1RM" /></div>
-      <div class="field"><label>Pinch Max Wide / Narrow (lb)</label><input type="text" id="bmPinch" placeholder="e.g. 42 / 38" /></div>
-      <div class="field"><label>Current SCF Load L/R (lb)</label><input type="text" id="bmScf" placeholder="e.g. 33 / 30" /></div>
-    </div>
-    <h3>Self-Assessment Ratings (1–10)</h3>
-    <div class="row" id="ratingsGrid"></div>
-    <div class="field" style="margin-top:8px;">
-      <label>Assessment Notes</label>
-      <textarea id="bmNotes" placeholder="Testing conditions, hand order, food/sleep context..."></textarea>
-    </div>
-    <button class="primary" onclick="saveBenchmarks()">Save Benchmarks &amp; Ratings</button>
-    <span id="bmNotice" class="sub" style="margin-left:10px;"></span>
-  </section>
-
-  <!-- TAB 5: CLIMB LOG -->
-  <section id="viewLog" class="card hidden">
-    <div class="row" style="justify-content:space-between; margin-top:0;">
-      <h2 style="margin:0;">Complete Training &amp; Climbing Log</h2>
-      <button onclick="exportLogJson()">Export JSON</button>
-    </div>
-    <div id="logList"></div>
-  </section>
-
-  <!-- TAB 6: PLAYBOOK & API -->
-  <section id="viewPlaybook" class="card hidden">
-    <h2>API Settings, Active Cautions &amp; Coaching Playbook</h2>
-    <div class="row">
-      <div class="field" style="flex:2; min-width:210px;">
-        <label>Gemini API Key (Stored locally on this device)</label>
-        <input type="password" id="apiKeyInput" placeholder="AIza..." />
-      </div>
-      <div class="field" style="flex:1; min-width:170px;">
-        <label>Model</label>
-        <select id="modelSelect">
-          <option value="gemini-3.8-flash">gemini-3.8-flash (Fast multimodal)</option>
-          <option value="gemini-4-carbon">gemini-4-carbon (Deepest reasoning)</option>
-          <option value="gemini-4-neon">gemini-4-neon (Fast Gemini 4)</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="field">
-      <label>Pinned Cautions &amp; Current Phase Focus (Shown at top of app &amp; sent to coach)</label>
-      <textarea id="cautionsInput" style="min-height:85px;"></textarea>
-    </div>
-
-    <div class="field">
-      <label>Coaching Playbook (Dan Beall + Charlie Schreiber + Steve Bechtel + Autoregulation)</label>
-      <textarea id="playbookInput" style="min-height:240px;"></textarea>
-    </div>
-
-    <button class="primary" onclick="saveSettings()">Save Settings &amp; Playbook</button>
-    <span id="savedNotice" class="sub" style="margin-left:10px;"></span>
-  </section>
-
-  <canvas id="captureCanvas" class="hidden"></canvas>
-
-  <script>
-    const SESSION_TYPES = ["Board", "Power", "Endurance", "Skill focus", "Projecting", "Open Session", "Outdoor"];
-    const SKILL_FOCUSES = ["Footwork", "Perfect Clips", "Breathing & Equilibrium", "Route Reading", "Tension", "Soft grip"];
-    const TRAINING_ACTS = ["Hangboard (Tindeq)", "Pinch Block", "Session Board", "Pulling", "Pressing", "Shoulder Rehab (I/Y/T/Bands)", "Hinge", "Squat", "Core", "Cardio", "Sailing"];
-    const PERF_FACTORS = ["Recovery", "Nutrition", "Route Reading", "Power Moves", "Endurance", "Tactics (rest, timing, pace)", "Mindset"];
-    const RATING_KEYS = ["Overhang", "Vertical", "Finger Strength", "Endurance", "Lead Confidence", "Footwork", "Power Moves"];
-
-    const DEFAULT_CAUTIONS = `CAUTION: Manage toe pain actively (taping, shoe choice) • Wrist load reduction when irritated • Respect Green/Yellow/Red readiness.\nCURRENT FOCUS: Body tension ("Pull the wall to your hips") & precise, quiet footwork ("Look it on, place it once") • Route reading & clean clipping stances.`;
-
-    const DEFAULT_PLAYBOOK = `You are an elite sport climbing movement analyst, tactical coach, and strength/conditioning programmer integrating:
-- Dan Beall (Hooper's Beta / Testpiece): off-foot counter-pressure & axis of rotation, control-hand bias & shoulder line toward target, straight-arm runway vs. premature lock-offs, and crossover mechanics (rolling vs. swimming).
-- Charlie Schreiber (Paradigm Climbing): pre-move tension sequencing ("feet-first" organization), deadpoint/momentum control, grip/regrip economy, movement tool selection, and decision flow under fatigue.
-- Steve Bechtel (Climb Strong): motor + metabolic specificity, intensity calibration, progression direction, variability, individuality/mastery, simplicity, effort, aerobic vs. anaerobic energy management, and off-the-wall programming.
-
-CRITICAL ANALYSIS RULES:
-1. TRACE CAUSE AND EFFECT: Trace what the feet, hips, and tension setup did 0.5-1.0s BEFORE the upper body struggled, regripped, or slipped.
-2. HONEST 3D PERSPECTIVE: Explicitly note when camera angle limits exact 3D certainty; never invent fake protractor degrees.
-3. AUTOREGULATION & INJURY GUARDRAILS: Honor Green/Yellow/Red readiness, active cautions, and joint/tendon feedback. Keep prescriptions simple, prioritized, and limited to 1-2 cues per burn.
-
-VIDEO ANALYSIS OUTPUT FORMAT (with timestamps 0.0s):
-1. PRE-MOVE & OFF-FOOT FORENSICS
-2. SHOULDER-TO-WALL ANGLE & CROSSOVER MECHANICS
-3. TENSION SEQUENCING, STRAIGHT-ARM RUNWAY & TEMPO
-4. CLIPPING POSITION & ROPE/DRAW MECHANICS
-5. TACTICAL SUMMARY & ONE NEXT-BURN CONSTRAINT DRILL
-6. OFF-THE-WALL STRENGTH, CONDITIONING & NEXT-SESSION PLAN`;
-
-    let capturedFrames = [];
-    let latestVideoReport = "";
-    let latestPreBrief = "";
-    let climbLogs = JSON.parse(localStorage.getItem("climb_coach_logs_v2") || "[]");
-    let benchmarks = JSON.parse(localStorage.getItem("climb_benchmarks_v2") || JSON.stringify({
-      maxL: 93.6, maxR: 86.5, cfL: 57.9, cfR: 53.0, hangB: "", pull1RM: 63, pinch: "", scf: "33 / 30",
-      ratings: { Overhang: 6, Vertical: 7, "Finger Strength": 6, Endurance: 8, "Lead Confidence": 7, Footwork: 6, "Power Moves": 6 },
-      notes: "145 lb BW reference. Endurance/CF high relative to peak strength; max strength & pinch are primary physical levers."
-    }));
-
-    const videoEl = document.getElementById("videoEl");
-    const canvas = document.getElementById("captureCanvas");
-
-    function buildChips(containerId, items) {
-      const el = document.getElementById(containerId);
-      el.innerHTML = items.map(item => `<div class="chip" onclick="this.classList.toggle('selected')">${item}</div>`).join("");
-    }
-
-    function getSelectedChips(containerId) {
-      return [...document.querySelectorAll(`#${containerId} .chip.selected`)].map(el => el.textContent);
-    }
-
-    function buildMatrix() {
-      const body = document.getElementById("factorMatrixBody");
-      body.innerHTML = PERF_FACTORS.map((f, i) => `
-        <tr>
-          <td>${f}</td>
-          <td><input type="radio" name="fac_${i}" value="Not a factor" checked /></td>
-          <td><input type="radio" name="fac_${i}" value="Maybe a factor" /></td>
-          <td><input type="radio" name="fac_${i}" value="Likely a factor" /></td>
-        </tr>
-      `).join("");
-    }
-
-    function buildRatings() {
-      const grid = document.getElementById("ratingsGrid");
-      grid.innerHTML = RATING_KEYS.map(k => `
-        <div class="field" style="min-width:115px;">
-          <label>${k} (1-10)</label>
-          <input type="number" min="1" max="10" id="rate_${k.replace(/\s+/g, '_')}" value="${benchmarks.ratings?.[k] || 6}" />
-        </div>
-      `).join("");
-    }
-
-    function init() {
-      buildChips("sessionTypeChips", SESSION_TYPES);
-      buildChips("skillFocusChips", SKILL_FOCUSES);
-      buildChips("trainingChips", TRAINING_ACTS);
-      buildMatrix();
-      buildRatings();
-
-      document.getElementById("apiKeyInput").value = localStorage.getItem("gemini_api_key_v1") || "";
-      document.getElementById("modelSelect").value = localStorage.getItem("gemini_model_v1") || "gemini-3.8-flash";
-      document.getElementById("cautionsInput").value = localStorage.getItem("climb_cautions_v2") || DEFAULT_CAUTIONS;
-      document.getElementById("playbookInput").value = localStorage.getItem("climb_playbook_v2") || DEFAULT_PLAYBOOK;
-      document.getElementById("bannerText").textContent = document.getElementById("cautionsInput").value;
-
-      document.getElementById("bmMaxL").value = benchmarks.maxL || "";
-      document.getElementById("bmMaxR").value = benchmarks.maxR || "";
-      document.getElementById("bmCfL").value = benchmarks.cfL || "";
-      document.getElementById("bmCfR").value = benchmarks.cfR || "";
-      document.getElementById("bmHangB").value = benchmarks.hangB || "";
-      document.getElementById("bmPull1RM").value = benchmarks.pull1RM || "";
-      document.getElementById("bmPinch").value = benchmarks.pinch || "";
-      document.getElementById("bmScf").value = benchmarks.scf || "";
-      document.getElementById("bmNotes").value = benchmarks.notes || "";
-
-      renderLogs();
-    }
-
-    function showTab(name) {
-      const map = { pre: "viewPre", video: "viewVideo", review: "viewReview", assess: "viewAssess", log: "viewLog", playbook: "viewPlaybook" };
-      const tabs = { pre: "tabPre", video: "tabVideo", review: "tabReview", assess: "tabAssess", log: "tabLog", playbook: "tabPlaybook" };
-      Object.keys(map).forEach(k => {
-        document.getElementById(map[k]).classList.toggle("hidden", k !== name);
-        document.getElementById(tabs[k]).classList.toggle("active", k === name);
-      });
-    }
-
-    function saveSettings() {
-      localStorage.setItem("gemini_api_key_v1", document.getElementById("apiKeyInput").value.trim());
-      localStorage.setItem("gemini_model_v1", document.getElementById("modelSelect").value);
-      localStorage.setItem("climb_cautions_v2", document.getElementById("cautionsInput").value);
-      localStorage.setItem("climb_playbook_v2", document.getElementById("playbookInput").value);
-      document.getElementById("bannerText").textContent = document.getElementById("cautionsInput").value;
-      const n = document.getElementById("savedNotice");
-      n.textContent = "Saved.";
-      setTimeout(() => (n.textContent = ""), 2500);
-    }
-
-    function saveBenchmarks() {
-      const ratings = {};
-      RATING_KEYS.forEach(k => {
-        ratings[k] = Number(document.getElementById("rate_" + k.replace(/\s+/g, "_")).value) || 5;
-      });
-      benchmarks = {
-        maxL: document.getElementById("bmMaxL").value,
-        maxR: document.getElementById("bmMaxR").value,
-        cfL: document.getElementById("bmCfL").value,
-        cfR: document.getElementById("bmCfR").value,
-        hangB: document.getElementById("bmHangB").value,
-        pull1RM: document.getElementById("bmPull1RM").value,
-        pinch: document.getElementById("bmPinch").value,
-        scf: document.getElementById("bmScf").value,
-        ratings,
-        notes: document.getElementById("bmNotes").value
-      };
-      localStorage.setItem("climb_benchmarks_v2", JSON.stringify(benchmarks));
-      const n = document.getElementById("bmNotice");
-      n.textContent = "Benchmarks saved.";
-      setTimeout(() => (n.textContent = ""), 2500);
-    }
-
-    function buildContextSummary() {
-      const sTypes = getSelectedChips("sessionTypeChips").join(", ") || "None selected";
-      const sSkills = getSelectedChips("skillFocusChips").join(", ") || "None selected";
-      const sTrain = getSelectedChips("trainingChips").join(", ") || "None selected";
-      const recent = climbLogs.slice(0, 3).map(l => `- ${l.date} [${l.readiness}] ${l.mode} (Quality ${l.quality}/5, Limiters: ${l.likelyFactors.join(", ") || "none"}): ${l.successNotes}`).join("\n") || "No prior sessions logged.";
-
-      return `ACTIVE CAUTIONS & FOCUS:\n${document.getElementById("cautionsInput").value}\n
-BENCHMARKS: Max Pull L/R: ${benchmarks.maxL}/${benchmarks.maxR} lb | CF L/R: ${benchmarks.cfL}/${benchmarks.cfR} lb | 10s Hang B: +${benchmarks.hangB || "?"} lb | Pull-Up 1RM: +${benchmarks.pull1RM} lb | Pinch W/N: ${benchmarks.pinch || "?"} | SCF: ${benchmarks.scf}\n
-TODAY'S PRE-SESSION CHECK-IN:
-- Mode: ${document.getElementById("sessionMode").value} | Readiness: ${document.getElementById("readinessColor").value}
-- Recovery Days Prior: ${document.getElementById("recDays").value}/5 | Feeling Today: ${document.getElementById("recToday").value}/5 | Finger Test: ${document.getElementById("fingerPct").value || "N/A"}% | 5-Pull-Up Test: ${document.getElementById("pullTest").value}/5
-- Session Types: ${sTypes}
-- Skill Focuses: ${sSkills}
-- Off-Wall / Training Activities: ${sTrain}
-- Pre-Climb Plan & Notes: ${document.getElementById("prePlanNotes").value || "None"}\n
-RECENT SESSIONS:\n${recent}`;
-    }
-
-    async function callGemini(parts, statusId, outputId, btnId) {
-      const apiKey = (document.getElementById("apiKeyInput").value || localStorage.getItem("gemini_api_key_v1") || "").trim();
-      if (!apiKey) {
-        document.getElementById(statusId).textContent = "Add your Gemini API key in 'Playbook & API' first.";
-        return null;
-      }
-      const model = document.getElementById("modelSelect").value || "gemini-3.8-flash";
-      const playbook = document.getElementById("playbookInput").value || DEFAULT_PLAYBOOK;
-      const btn = document.getElementById(btnId);
-      const statusEl = document.getElementById(statusId);
-      const outEl = document.getElementById(outputId);
-
-      btn.disabled = true;
-      statusEl.textContent = `Running ${model}...`;
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              system_instruction: { parts: [{ text: playbook }] },
-              contents: [{ role: "user", parts }]
-            })
-          }
-        );
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
-        const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n").trim() || "No response.";
-        outEl.textContent = text;
-        statusEl.textContent = "Done.";
-        return text;
-      } catch (err) {
-        statusEl.textContent = "Error: " + err.message;
-        return null;
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    async function generatePreBrief() {
-      const prompt = `${buildContextSummary()}\n\nTASK: Give a concise, actionable Pre-Session Coach Plan for today:
-1. READINESS VERDICT (Green/Yellow/Red confirmation & how to adjust volume/load today).
-2. SESSION STRUCTURE & EXACT LOADS/DRILLS (Climbing + Grip + Endurance + Off-the-Wall Strength based on benchmarks, active cautions, and recent logs).
-3. ONE PRIMARY SKILL CUE FOR TODAY'S SESSION.`;
-      const res = await callGemini([{ text: prompt }], "briefStatus", "briefBox", "briefBtn");
-      if (res) latestPreBrief = res;
-    }
-
-    document.getElementById("videoInput").addEventListener("change", e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      videoEl.src = URL.createObjectURL(file);
-      capturedFrames = [];
-      renderFrames();
-    });
-
-    videoEl.addEventListener("timeupdate", () => {
-      document.getElementById("timeReadout").textContent = videoEl.currentTime.toFixed(1) + "s";
-    });
-
-    function stepTime(delta) {
-      if (!videoEl.duration) return;
-      videoEl.currentTime = Math.max(0, Math.min(videoEl.duration, videoEl.currentTime + delta));
-    }
-
-    function addTagAndFrame() {
-      const label = document.getElementById("momentType").value;
-      const note = document.getElementById("momentNote").value.trim();
-      const t = videoEl.currentTime || 0;
-      let dataUrl = "";
-      if (videoEl.videoWidth && videoEl.videoHeight) {
-        const scale = Math.min(1, 960 / videoEl.videoWidth);
-        canvas.width = Math.round(videoEl.videoWidth * scale);
-        canvas.height = Math.round(videoEl.videoHeight * scale);
-        canvas.getContext("2d").drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-        dataUrl = canvas.toDataURL("image/jpeg", 0.82);
-      }
-      capturedFrames.push({ timeSec: Number(t.toFixed(1)), label, note, dataUrl });
-      document.getElementById("momentNote").value = "";
-      renderFrames();
-    }
-
-    function removeFrame(idx) {
-      capturedFrames.splice(idx, 1);
-      renderFrames();
-    }
-
-    function renderFrames() {
-      document.getElementById("tagsList").innerHTML = capturedFrames.map((f, i) => `
-        <div class="tag-item"><span><strong>${f.timeSec}s</strong> — ${f.label}${f.note ? " (" + f.note + ")" : ""}</span><button onclick="removeFrame(${i})">✕</button></div>
-      `).join("");
-      document.getElementById("framesList").innerHTML = capturedFrames.filter(f => f.dataUrl).map(f => `
-        <div class="frame-box"><img src="${f.dataUrl}" /><div>${f.timeSec}s • ${f.label.split(" ")[0]}</div></div>
-      `).join("");
-    }
-
-    async function analyzeClimb() {
-      const route = document.getElementById("routeName").value.trim() || "Unspecified route";
-      const camAngle = document.getElementById("camAngle").value;
-      const notes = document.getElementById("sessionNotes").value.trim() || "None";
-      const tagSummary = capturedFrames.length
-        ? capturedFrames.map(f => `- ${f.timeSec}s [${f.label}]: ${f.note || "no note"}`).join("\n")
-        : "- No manual timestamps tagged.";
-
-      const parts = [{ text: `${buildContextSummary()}\n\nVIDEO ANALYSIS REQUEST:\nRoute: ${route}\nCamera Angle: ${camAngle}\nClimber Notes: ${notes}\nTagged Timestamps:\n${tagSummary}\n\nProvide the 6-section coaching breakdown.` }];
-      for (const f of capturedFrames) {
-        if (f.dataUrl?.startsWith("data:image/jpeg;base64,")) {
-          parts.push({ text: `Frame at ${f.timeSec}s (${f.label} ${f.note}):` });
-          parts.push({ inline_data: { mime_type: "image/jpeg", data: f.dataUrl.split(",")[1] } });
-        }
-      }
-      const res = await callGemini(parts, "statusMsg", "reportBox", "analyzeBtn");
-      if (res) latestVideoReport = res;
-    }
-
-    function collectFactors() {
-      const matrix = {};
-      const likely = [];
-      PERF_FACTORS.forEach((f, i) => {
-        const val = document.querySelector(`input[name="fac_${i}"]:checked`)?.value || "Not a factor";
-        matrix[f] = val;
-        if (val === "Likely a factor") likely.push(f);
-      });
-      return { matrix, likely };
-    }
-
-    function saveFullSession() {
-      const { matrix, likely } = collectFactors();
-      const entry = {
-        id: Date.now(),
-        date: new Date().toLocaleDateString(),
-        mode: document.getElementById("sessionMode").value,
-        readiness: document.getElementById("readinessColor").value,
-        recDays: document.getElementById("recDays").value,
-        recToday: document.getElementById("recToday").value,
-        fingerPct: document.getElementById("fingerPct").value,
-        pullTest: document.getElementById("pullTest").value,
-        sessionTypes: getSelectedChips("sessionTypeChips"),
-        skillFocuses: getSelectedChips("skillFocusChips"),
-        trainingActs: getSelectedChips("trainingChips"),
-        route: document.getElementById("routeName").value.trim(),
-        quality: document.getElementById("sessionQuality").value,
-        failureMode: document.getElementById("failureMode").value,
-        factorMatrix: matrix,
-        likelyFactors: likely,
-        successNotes: document.getElementById("successNotes").value.trim(),
-        preBrief: latestPreBrief,
-        videoReport: latestVideoReport
-      };
-      climbLogs.unshift(entry);
-      localStorage.setItem("climb_coach_logs_v2", JSON.stringify(climbLogs));
-      renderLogs();
-      document.getElementById("reviewStatus").textContent = "Complete session saved to Log.";
-    }
-
-    async function debriefWithCoach() {
-      const { matrix, likely } = collectFactors();
-      const prompt = `${buildContextSummary()}\n\nPOST-SESSION REVIEW:
-- Quality: ${document.getElementById("sessionQuality").value}/5 | Primary Failure Mode: ${document.getElementById("failureMode").value}
-- Likely Limiting Factors: ${likely.join(", ") || "None flagged"}
-- Full Factor Matrix: ${JSON.stringify(matrix)}
-- Success Notes: ${document.getElementById("successNotes").value || "None"}
-- Video Critique Summary: ${latestVideoReport || "No video analyzed today"}\n
-TASK: Provide a tight post-session debrief: (1) What worked & key takeaway, (2) Pattern check across recovery/factors, and (3) Exact focus & off-the-wall adjustment for next session.`;
-      await callGemini([{ text: prompt }], "reviewStatus", "debriefBox", "analyzeBtn");
-    }
-
-    function renderLogs() {
-      document.getElementById("logCount").textContent = climbLogs.length;
-      const el = document.getElementById("logList");
-      if (!climbLogs.length) {
-        el.innerHTML = '<p class="sub">No sessions logged yet.</p>';
-        return;
-      }
-      el.innerHTML = climbLogs.map(item => `
-        <div class="log-entry">
-          <div>
-            <strong>${item.date}</strong> • <span class="badge ${item.readiness.toLowerCase()}">${item.readiness}</span>
-            <strong>${item.mode}</strong> ${item.route ? "— " + item.route : ""} (Quality: ${item.quality}/5)
-          </div>
-          <div class="sub" style="margin-top:3px;">
-            Rec: ${item.recDays}/${item.recToday} • Finger: ${item.fingerPct || "-"}% • PullTest: ${item.pullTest}/5 • Failure: ${item.failureMode}
-            ${item.likelyFactors?.length ? " • Likely Limiters: " + item.likelyFactors.join(", ") : ""}
-          </div>
-          ${item.successNotes ? `<div style="margin-top:5px;"><strong>Notes:</strong> ${item.successNotes}</div>` : ""}
-          ${item.videoReport ? `<details style="margin-top:6px;"><summary style="cursor:pointer; color:var(--accent);">View Video Critique</summary><div class="report" style="margin-top:6px;">${item.videoReport}</div></details>` : ""}
-        </div>
-      `).join("");
-    }
-
-    function exportLogJson() {
-      const blob = new Blob([JSON.stringify({ benchmarks, logs: climbLogs }, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "sport-climb-coach-full-log.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    init();
-  </script>
-</body>
-</html>
+      <div class="field"><label>Tindeq Max Pull Left (lb)</label><input type="number" step="0.1" id="bmMaxL
